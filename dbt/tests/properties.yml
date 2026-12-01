@@ -157,3 +157,13 @@ tests:
     description: >
       On vérifie que chaque envoi hors reminder se retrouve une seule fois dans les invitations
       regroupées.
+  - name: test_dim_departement_coverage
+    description: >
+      On vérifie qu'on retrouve tous les codes de stg_insee_departements dans dim_departement,
+      sans code en plus. Le test montre les départements qui manquent d'un côté ou de l'autre.
+  - name: test_dim_departement_attributes_match_insee
+    description: >
+      On vérifie que les noms et la région de chaque département correspondent aux référentiels
+      INSEE. Si une valeur change ou manque d'un seul côté, le test montre le département concerné
+      avec la valeur reçue et la valeur attendue. Les autres tests contrôlent les codes manquants
+      et les doublons.
