@@ -81,6 +81,44 @@ models:
         tests:
           - not_null
 
+  - name: dim_departement
+    description: >
+      Table de dimension contenant une ligne par département français.
+      On retrouve son code INSEE, son nom et sa région de rattachement.
+
+    columns:
+      - name: code_departement_insee
+        description: >
+          Code INSEE du département. C'est la clé de la table, à utiliser pour les jointures.
+          On le garde en texte pour conserver les zéros au début, 2A, 2B et les codes d'outre-mer.
+        tests:
+          - not_null
+          - unique
+
+      - name: nom_departement
+        description: "Nom du département, repris tel quel de dim_commune."
+        tests:
+          - not_null
+
+      - name: nom_departement_complet
+        description: "Code et nom du département, comme dans dim_commune. Par exemple : 01 - Ain."
+        tests:
+          - not_null
+
+      - name: code_region_insee
+        description: "Code INSEE de la région du département, repris de dim_commune."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_insee_regions')
+                field: code_region_insee
+
+      - name: nom_region
+        description: "Nom de la région, repris tel quel de dim_commune."
+        tests:
+          - not_null
+
   - name: dim_commune
     description: >
       Dimension des communes enrichie à partir des référentiels INSEE et d'autres sources géographiques.
