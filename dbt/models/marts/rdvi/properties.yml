@@ -82,6 +82,11 @@ models:
       On garde aussi les invitations dont tous les envois ont échoué ou dont la délivrance reste
       inconnue : elles font bien partie des invitations envoyées.
 
+      Pour savoir dans quelles organisations l'usager peut prendre rendez-vous, on passe par
+      `bridge_rdvi__invitations_organisations` avec invitation_id. Une invitation peut proposer
+      plusieurs organisations. Après cette jointure, on utilise COUNT(DISTINCT invitation_id)
+      pour ne pas compter plusieurs fois la même invitation.
+
     config:
       tags:
         - rdv-insertion
@@ -184,6 +189,46 @@ models:
           Liste triée des origines dont tous les envois ont un échec connu ; vide si aucune.
           Les statuts inconnus empêchent de conclure à un échec global. Une origine ayant
           au moins un succès figure uniquement dans delivered_origins.
+
+  - name: bridge_rdvi__invitations_organisations
+    description: |
+      Cette table indique dans quelles organisations l'usager peut prendre rendez-vous grâce
+      à son invitation. Chaque ligne relie une invitation de `fct_rdvi__invitations` à une
+      organisation de `dim_rdvi__organisations`.
+
+      Si aucune organisation n'est liée à l'invitation, elle reste dans `fct_rdvi__invitations`,
+      mais n'apparaît pas ici.
+
+    config:
+      tags:
+        - rdv-insertion
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - invitation_id
+              - organisation_id
+    columns:
+      - name: invitation_id
+        description: >
+          Identifiant de l'invitation regroupée, à joindre à `fct_rdvi__invitations.invitation_id`.
+          Il représente le groupe d'envois, pas un SMS ou un email pris séparément.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_rdvi__invitations')
+                field: invitation_id
+      - name: organisation_id
+        description: >
+          Identifiant d'une organisation où l'usager peut prendre rendez-vous avec cette invitation.
+          À joindre à `dim_rdvi__organisations.organisation_id` pour retrouver son nom.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_rdvi__organisations')
+                field: organisation_id
 
   - name: dim_rdvi__utilisateurs
     description: >
