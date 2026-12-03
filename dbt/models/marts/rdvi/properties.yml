@@ -8,14 +8,14 @@ models:
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('stg_rdvi__rdvs')
     columns:
       - name: rdv_id
         description: Identifiant unique du rendez-vous dans rdv-insertion.
-        data_tests:
+        tests:
           - unique
           - not_null
       - name: starts_at
@@ -42,7 +42,7 @@ models:
         description: >
           Clé du jour de création dans rdv-insertion.
           Vaut -1 si la date manque. Une date hors plage fait échouer la validation du fait.
-        data_tests:
+        tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
@@ -87,10 +87,16 @@ models:
       plusieurs organisations. Après cette jointure, on utilise COUNT(DISTINCT invitation_id)
       pour ne pas compter plusieurs fois la même invitation.
 
+      Le département et la région se trouvent dans `dim_rdvi__organisations`. Une invitation
+      compte une seule fois dans chaque ensemble filtré : si elle propose des organisations
+      dans deux départements, elle compte une fois dans chacun et une seule fois quand on
+      sélectionne les deux ou au niveau national. Les totaux se recalculent avec
+      COUNT(DISTINCT invitation_id) ; on ne somme pas les décomptes départementaux.
+
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('int_rdvi__invitations')
@@ -100,7 +106,7 @@ models:
           Clé technique texte déterministe, calculée dans `int_rdvi__invitations` avec
           `dbt_utils.generate_surrogate_key` sur user_id, follow_up_id et invitation_date.
           Remplace l'ancien identifiant numérique d'envoi source, désormais dans source_invitation_ids.
-        data_tests:
+        tests:
           - unique
           - not_null
           - relationships:
@@ -125,7 +131,7 @@ models:
           Clé du jour de création, à joindre à `dim_date.date_id` pour retrouver la date.
           Correspond au jour `invitation_date` utilisé dans `int_rdvi__invitations` pour le regroupement.
           Vaut -1 si la date manque. Une date hors plage fait échouer la validation du fait.
-        data_tests:
+        tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
@@ -202,7 +208,7 @@ models:
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
@@ -213,7 +219,7 @@ models:
         description: >
           Identifiant de l'invitation regroupée, à joindre à `fct_rdvi__invitations.invitation_id`.
           Il représente le groupe d'envois, pas un SMS ou un email pris séparément.
-        data_tests:
+        tests:
           - not_null
           - relationships:
               arguments:
@@ -222,8 +228,9 @@ models:
       - name: organisation_id
         description: >
           Identifiant d'une organisation où l'usager peut prendre rendez-vous avec cette invitation.
-          À joindre à `dim_rdvi__organisations.organisation_id` pour retrouver son nom.
-        data_tests:
+          À joindre à `dim_rdvi__organisations.organisation_id` pour retrouver son nom,
+          son département et sa région actuels.
+        tests:
           - not_null
           - relationships:
               arguments:
@@ -237,14 +244,14 @@ models:
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('stg_rdvi__users')
     columns:
       - name: user_id
         description: Identifiant unique du compte usager issu de `stg_rdvi__users.id`.
-        data_tests:
+        tests:
           - unique
           - not_null
       - name: created_at
@@ -275,19 +282,29 @@ models:
           Indique la présence d'une valeur, sans valider son format ni sa capacité à recevoir des messages.
 
   - name: dim_rdvi__organisations
-    description: Une ligne par organisation présente dans `stg_rdvi__organisations`.
+    description: >
+      Une ligne par organisation présente dans `stg_rdvi__organisations`, avec son département
+      et sa région actuels.
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('stg_rdvi__organisations')
     columns:
       - name: organisation_id
         description: Identifiant unique de l'organisation dans rdv-insertion.
-        data_tests:
+        tests:
           - unique
           - not_null
       - name: organisation_name
         description: Nom de l'organisation.
+      - name: code_departement_insee
+        description: Code INSEE du département actuel de l'organisation, au format texte.
+        tests:
+          - not_null
+      - name: nom_departement
+        description: Nom INSEE du département actuel de l'organisation.
+      - name: nom_region
+        description: Nom INSEE de la région actuelle de l'organisation.
