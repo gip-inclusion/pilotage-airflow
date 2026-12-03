@@ -1,0 +1,130 @@
+version: 2
+
+unit_tests:
+  - name: rdvs_statistiques_et_valeurs_par_defaut
+    description: >
+      Rattache les statistiques sans dupliquer les RDV et conserve les compteurs à zéro et les indicateurs
+      à faux quand elles manquent.
+    model: fct_rdvi__rdvs
+    given:
+      - input: ref('stg_rdvi__rdvs')
+        rows:
+          - {id: 1, motif_id: 1, status: seen}
+          - {id: 2}
+          - {id: 3}
+          - {id: 4}
+          - {id: 5}
+          - {id: 6}
+      - input: ref('stg_rdvi__motifs')
+        rows:
+          - {id: 1, motif_category_id: 1, collectif: true}
+      - input: ref('stg_rdvi__motif_categories')
+        rows:
+          - {id: 1, name: Accompagnement}
+      - input: ref('stg_rdvi__participations')
+        rows:
+          - {id: 1, rdv_id: 1, user_id: 101, status: seen}
+          - {id: 2, rdv_id: 1, user_id: 102, status: noshow}
+          - {id: 3, rdv_id: 1, user_id: 103, status: unknown}
+          - {id: 4, rdv_id: 1, user_id: 104, status: revoked}
+          - {id: 5, rdv_id: 1, user_id: 105, status: unknown}
+          - {id: 6, rdv_id: 1, user_id: 101, status: excused}
+          - {id: 7, rdv_id: 2, user_id: 106, status: unknown}
+          - {id: 8, rdv_id: 3, user_id: 101, status: unknown}
+          - {id: 9, rdv_id: 4, user_id: 107, status: unknown}
+          - {id: 10, rdv_id: 6, user_id: 108, status: unknown}
+      - input: ref('int_rdvi__rdv_invitation_stats')
+        rows:
+          - {rdv_id: 1, invitations_count: 6, delivered_invitations_count: 3, failed_invitations_count: 1, unknown_delivery_invitations_count: 2, delivered_email_invitations_count: 1, delivered_sms_invitations_count: 2, delivered_postal_invitations_count: 1, invited_users_count: 5, users_with_delivered_invitation_count: 2}
+          - {rdv_id: 3, invitations_count: 1, delivered_invitations_count: 1, failed_invitations_count: 0, unknown_delivery_invitations_count: 0, delivered_email_invitations_count: 1, delivered_sms_invitations_count: 0, delivered_postal_invitations_count: 0, invited_users_count: 1, users_with_delivered_invitation_count: 1}
+      - input: ref('int_rdvi__rdv_convocation_stats')
+        rows:
+          - {rdv_id: 1, has_convocation: true, has_delivered_convocation: true}
+          - {rdv_id: 2, has_convocation: true, has_delivered_convocation: false}
+          - {rdv_id: 6, has_convocation: true, has_delivered_convocation: true}
+    expect:
+      rows:
+        - rdv_id: 1
+          participants_count: 6
+          attended_users_count: 1
+          invitations_count: 6
+          delivered_invitations_count: 3
+          failed_invitations_count: 1
+          unknown_delivery_invitations_count: 2
+          delivered_email_invitations_count: 1
+          delivered_sms_invitations_count: 2
+          delivered_postal_invitations_count: 1
+          invited_users_count: 5
+          users_with_delivered_invitation_count: 2
+          has_convocation: true
+          has_delivered_convocation: true
+        - rdv_id: 2
+          participants_count: 1
+          attended_users_count: 0
+          invitations_count: 0
+          delivered_invitations_count: 0
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 0
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 0
+          users_with_delivered_invitation_count: 0
+          has_convocation: true
+          has_delivered_convocation: false
+        - rdv_id: 3
+          participants_count: 1
+          attended_users_count: 0
+          invitations_count: 1
+          delivered_invitations_count: 1
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 1
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 1
+          users_with_delivered_invitation_count: 1
+          has_convocation: false
+          has_delivered_convocation: false
+        - rdv_id: 4
+          participants_count: 1
+          attended_users_count: 0
+          invitations_count: 0
+          delivered_invitations_count: 0
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 0
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 0
+          users_with_delivered_invitation_count: 0
+          has_convocation: false
+          has_delivered_convocation: false
+        - rdv_id: 5
+          participants_count: 0
+          attended_users_count: 0
+          invitations_count: 0
+          delivered_invitations_count: 0
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 0
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 0
+          users_with_delivered_invitation_count: 0
+          has_convocation: false
+          has_delivered_convocation: false
+        - rdv_id: 6
+          participants_count: 1
+          attended_users_count: 0
+          invitations_count: 0
+          delivered_invitations_count: 0
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 0
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 0
+          users_with_delivered_invitation_count: 0
+          has_convocation: true
+          has_delivered_convocation: true

@@ -1,6 +1,163 @@
 version: 2
 
 models:
+  - name: int_rdvi__rdv_invitation_stats
+    description: >
+      Une ligne par RDV avec au moins une invitation attribuée. Cette table compte les invitations et les
+      personnes concernées. Les résultats suivent le dernier état connu. Les invitations sans RDV attribué
+      restent hors de ce calcul.
+    config:
+      tags:
+        - rdv-insertion
+    columns:
+      - name: rdv_id
+        description: Identifiant du rendez-vous. Chaque RDV apparaît une seule fois dans cette table.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__rdvs')
+                field: id
+      - name: invitations_count
+        description: >
+          Nombre d'invitations associées à ce rendez-vous, quel que soit leur résultat de remise.
+        tests:
+          - not_null
+      - name: delivered_invitations_count
+        description: >
+          Nombre d'invitations avec au moins une remise confirmée. Chaque invitation compte une seule fois,
+          même si elle est remise par plusieurs canaux.
+        tests:
+          - not_null
+      - name: failed_invitations_count
+        description: >
+          Nombre d'invitations dont tous les envois ont échoué.
+        tests:
+          - not_null
+      - name: unknown_delivery_invitations_count
+        description: >
+          Nombre d'invitations sans remise confirmée et avec au moins un résultat d'envoi inconnu. Un résultat
+          inconnu ne compte pas comme un échec.
+        tests:
+          - not_null
+      - name: delivered_email_invitations_count
+        description: >
+          Nombre d'invitations remises par email. Une même invitation peut être remise par plusieurs canaux.
+          Il ne faut donc pas additionner les colonnes par canal pour retrouver le total.
+        tests:
+          - not_null
+      - name: delivered_sms_invitations_count
+        description: >
+          Nombre d'invitations remises par SMS. Une même invitation peut être remise par plusieurs canaux. Il
+          ne faut donc pas additionner les colonnes par canal pour retrouver le total.
+        tests:
+          - not_null
+      - name: delivered_postal_invitations_count
+        description: >
+          Nombre d'invitations dont la remise par courrier est confirmée. Une même invitation peut être remise
+          par plusieurs canaux. Il ne faut donc pas additionner les colonnes par canal pour retrouver le
+          total.
+        tests:
+          - not_null
+      - name: invited_users_count
+        description: >
+          Nombre de personnes distinctes avec au moins une invitation associée à ce rendez-vous, y compris
+          celles dont la participation est annulée. Chaque personne compte une seule fois pour ce RDV, même si
+          elle a plusieurs invitations. Si elle apparaît dans deux RDV, elle compte dans chacun : additionner
+          les RDV ne donne pas un nombre de personnes uniques.
+        tests:
+          - not_null
+      - name: users_with_delivered_invitation_count
+        description: >
+          Nombre de personnes distinctes avec au moins une invitation remise pour ce rendez-vous, y compris
+          celles dont la participation est annulée. Chaque personne compte une seule fois pour ce RDV. Si elle
+          apparaît dans deux RDV, elle compte dans chacun : additionner les RDV ne donne pas un nombre de
+          personnes uniques.
+        tests:
+          - not_null
+
+  - name: int_rdvi__rdv_convocation_stats
+    description: >
+      Une ligne par RDV avec au moins une convocation enregistrée. Cette table indique s’il existe une
+      convocation et si au moins une remise est confirmée. Une remise inconnue ne confirme pas une
+      réception.
+    config:
+      tags:
+        - rdv-insertion
+    columns:
+      - name: rdv_id
+        description: Identifiant du rendez-vous. Chaque RDV apparaît une seule fois dans cette table.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__rdvs')
+                field: id
+      - name: has_convocation
+        description: >
+          Vrai pour chaque ligne : ce RDV a au moins une convocation enregistrée, même si sa remise a échoué
+          ou reste inconnue. Les RDV sans convocation n'ont pas de ligne dans cette table.
+        tests:
+          - not_null
+      - name: has_delivered_convocation
+        description: >
+          Vrai si au moins une convocation a une remise confirmée pour ce rendez-vous. Faux signifie qu'aucune
+          remise n'est confirmée, pas forcément qu'elle a échoué. Pour un RDV collectif, vrai ne signifie pas
+          que tout le monde l'a reçue.
+        tests:
+          - not_null
+
+  - name: int_rdvi__invitation_rdv_attribution
+    description: |
+      Cette table fait le lien entre les invitations à prendre rendez-vous et les RDV des usagers.
+      Elle permet ensuite d'analyser les RDV associés aux invitations, par exemple leur statut.
+
+      Pour chaque invitation, on cherche un RDV du même usager et du même suivi. On compare
+      la date du premier envoi aux dates des RDV, en tenant compte des annulations, pour
+      retenir le premier RDV possible.
+
+      On garde une ligne par invitation, même quand aucun RDV ne peut être retenu.
+      Quand rdv_id reste vide, un commentaire explique pourquoi : aucun RDV pour cet usager
+      et ce suivi, invitation après la dernière borne ou plusieurs RDV candidats.
+
+      Le lien est déduit des dates : il ne prouve pas que l'usager a pris RDV grâce à l'invitation.
+      Il est recalculé à chaque mise à jour des données.
+    config:
+      tags:
+        - rdv-insertion
+    tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('int_rdvi__invitations')
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(rdv_id is null) = (rdv_attribution_comment is not null)"
+
+    columns:
+      - name: invitation_id
+        description: Identifiant de l'invitation quotidienne, conservé sans modification.
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('int_rdvi__invitations')
+                field: invitation_id
+      - name: rdv_id
+        description: RDV attribué à l'invitation ; nul si aucun RDV ne convient ou si plusieurs restent candidats.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__rdvs')
+                field: id
+      - name: rdv_attribution_comment
+        description: >-
+          Explique chaque rdv_id nul : aucun RDV pour cet usager et ce suivi, invitation envoyée
+          après la dernière borne de RDV ou plusieurs RDV candidats après
+          la préférence pour les participations non annulées. Nul uniquement si un RDV est attribué.
+
   - name: int_rdvi__invitations
     description: |
       Une ligne par usager, suivi et jour de création, tous canaux et réenvois confondus.
@@ -21,7 +178,7 @@ models:
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
@@ -37,28 +194,28 @@ models:
     columns:
       - name: invitation_id
         description: >
-          Clé technique texte déterministe, calculée avec dbt_utils.generate_surrogate_key
-          sur user_id, follow_up_id et invitation_date. Ce n'est pas un ID d'envoi source.
-        data_tests:
+          Identifiant de l'invitation, calculé à partir de user_id, follow_up_id et invitation_date.
+          Les identifiants des envois d'origine sont dans source_invitation_ids.
+        tests:
           - unique
           - not_null
       - name: user_id
         description: Identifiant de l'usager invité.
-        data_tests:
+        tests:
           - not_null
       - name: follow_up_id
         description: Identifiant du suivi ; peut être absent dans les données source.
       - name: invitation_date
         description: Jour de création selon le timestamp du staging, sans conversion horaire.
-        data_tests:
+        tests:
           - not_null
       - name: created_at
         description: Plus petit created_at des envois non reminder regroupés, sans conversion horaire.
-        data_tests:
+        tests:
           - not_null
       - name: source_invitation_ids
         description: Liste triée des identifiants des envois non reminder regroupés.
-        data_tests:
+        tests:
           - not_null
       - name: is_delivered
         description: >
@@ -109,15 +266,15 @@ models:
                 values: ['not_sent', 'delivered', 'failed', 'unknown']
       - name: failed_formats
         description: Canaux dont tous les envois ont un échec connu, sans succès ni statut inconnu.
-        data_tests:
+        tests:
           - not_null
       - name: delivered_origins
         description: Origines avec au moins un envoi delivered, tous canaux confondus.
-        data_tests:
+        tests:
           - not_null
       - name: failed_origins
         description: Origines dont tous les envois ont un échec connu, sans succès ni statut inconnu.
-        data_tests:
+        tests:
           - not_null
 
   - name: int_rdvi__tous_les_pros
@@ -190,7 +347,8 @@ models:
       Attention, on garde ici le calcul historique d'Autometa : chaque envoi compte séparément,
       y compris les relances et les envois par plusieurs canaux le même jour.
 
-      La définition métier officielle est celle de `fct_rdvi__invitations` : une invitation par
+      La définition métier officielle des invitations est celle de `fct_rdvi__communications`
+      avec le filtre `type = 'invitation'` : une invitation par
       usager, par suivi et par jour, tous canaux et réenvois confondus, sans les relances
       automatiques. Les invitations restent comptées même si tous leurs envois ont échoué.
       Les volumes de ce modèle ne suivent donc pas la définition officielle.
@@ -263,3 +421,129 @@ models:
               - traite
               - type_structure
               - departement
+
+  - name: int_rdvi__convocations
+    description: |
+      Cette table regroupe les notifications qui convoquent un usager à un RDV déjà fixé.
+      Une ligne correspond à une participation et un jour. Par exemple, un SMS et un email
+      créés le même jour pour la même participation comptent comme une seule convocation.
+      Un nouvel envoi le lendemain compte comme une autre convocation.
+
+      On garde uniquement les notifications participation_created, par SMS, email ou courrier.
+      Le jour vient de created_at, sans changement de fuseau horaire. Le champ convocable
+      de la participation n'intervient pas dans la sélection.
+
+      La convocation est considérée comme reçue dès qu'un SMS ou un email est délivré.
+      Elle est en échec seulement si tous ses envois ont échoué. Sinon, sa réception reste
+      inconnue. Un courrier généré ne prouve pas sa réception et garde un statut inconnu.
+      Une convocation reste dans la table même si sa participation est introuvable ;
+      user_id, follow_up_id et rdv_id sont alors nuls et les tests signalent le problème.
+    config:
+      tags:
+        - rdv-insertion
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [participation_id, convocation_date]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "cardinality(source_notification_ids) > 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "delivery_status_postal in ('not_sent', 'unknown')"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not ('postal' = any(failed_formats))"
+    columns:
+      - name: convocation_id
+        description: >
+          Identifiant de la convocation, calculé à partir de participation_id et convocation_date.
+        tests:
+          - unique
+          - not_null
+      - name: participation_id
+        description: Identifiant de la participation de l'usager au RDV.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__participations')
+                field: id
+      - name: user_id
+        description: Identifiant de l'usager convoqué, issu de la participation.
+        tests:
+          - not_null
+      - name: follow_up_id
+        description: Identifiant du suivi de l'usager, issu de la participation.
+        tests:
+          - not_null
+      - name: rdv_id
+        description: Identifiant du RDV dans stg_rdvi__rdvs, issu de la participation.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__rdvs')
+                field: id
+      - name: convocation_date
+        description: Date de création des notifications, utilisée pour les regrouper par jour.
+        tests:
+          - not_null
+      - name: created_at
+        description: Date et heure de la première notification de cette convocation.
+        tests:
+          - not_null
+      - name: source_notification_ids
+        description: Identifiants des notifications de cette convocation, triés par ordre croissant.
+        tests:
+          - not_null
+      - name: is_delivered
+        description: |
+          Réception de la convocation :
+
+          - `true` : au moins un SMS ou email a le statut delivered.
+          - `false` : tous les envois ont échoué.
+          - `null` : aucun envoi n'est délivré et au moins un résultat est inconnu.
+
+          Pour un SMS ou email, un statut renseigné autre que delivered compte comme un échec.
+          Un statut absent ou un courrier généré reste un résultat inconnu.
+      - name: delivery_status_email
+        description: |
+          Statut des envois email de la convocation :
+
+          - `not_sent` : aucun email.
+          - `delivered` : au moins un email est délivré.
+          - `failed` : tous les emails ont échoué.
+          - `unknown` : aucun email n'est délivré et au moins un statut manque.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['not_sent', 'delivered', 'failed', 'unknown']
+      - name: delivery_status_sms
+        description: |
+          Statut des envois SMS de la convocation :
+
+          - `not_sent` : aucun SMS.
+          - `delivered` : au moins un SMS est délivré.
+          - `failed` : tous les SMS ont échoué.
+          - `unknown` : aucun SMS n'est délivré et au moins un statut manque.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['not_sent', 'delivered', 'failed', 'unknown']
+      - name: delivery_status_postal
+        description: |
+          Statut des courriers de la convocation :
+
+          - `not_sent` : aucun courrier généré.
+          - `unknown` : au moins un courrier généré, sans preuve de réception.
+        tests:
+          - not_null
+      - name: failed_formats
+        description: >
+          Liste des canaux email ou sms pour lesquels tous les envois ont échoué.
+          Liste vide si aucun canal n'est dans ce cas. Le courrier postal n'y figure jamais.
+        tests:
+          - not_null
