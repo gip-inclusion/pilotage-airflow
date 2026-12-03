@@ -44,6 +44,7 @@ ignore_words = "source"
 
 [tool.ruff]
 line-length = 119
+extend-exclude = ["dags/archive"]
 
 [tool.ruff.lint]
 # see prefixes in https://docs.astral.sh/ruff/rules/
