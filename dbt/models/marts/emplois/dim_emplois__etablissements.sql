@@ -45,6 +45,9 @@ final as (
         s.code_naf,
         o.code_safir,
         s.source,
+        s.is_dispositif_dc,
+        s.is_dispositif_mp,
+        s.is_contrat_passerelle_en_cours,
         case
             when s.uid is null then 'organisation'
             when o.uid is null then 'structure'
@@ -53,7 +56,7 @@ final as (
         coalesce(s.siret, o.siret)                                 as siret,
         coalesce(s.code_commune, o.code_commune)                   as code_commune,
         least(s.date_inscription_emplois, o.date_inscription)      as date_inscription_emplois,
-        greatest(s.active, o.active)                               as active,
+        greatest(s.connexion_emplois, o.active)                    as connexion_emplois,
         case
             when s.uid is null then false
             else nullif(s.type, '') in ('ACI', 'AI', 'EI', 'EITI', 'ETTI')
@@ -64,3 +67,34 @@ final as (
 )
 
 select * from final
+union all
+-- structures mères ASP absentes des Emplois, ajoutées sans rapprochement par SIRET
+-- (les null sont typés par la première branche de l'union, ce qui serait perdu dans un CTE)
+select
+    {{ dbt_utils.generate_surrogate_key(['id_strct_mere', 'type_siae']) }} as id,
+    null                                                                   as uid_structure,
+    null                                                                   as id_structure,
+    null                                                                   as uid_organisation,
+    null                                                                   as id_organisation,
+    nom_asp                                                                as nom_structure,
+    null                                                                   as nom_organisation,
+    conventionnee                                                          as structure_conventionnee,
+    id_strct_mere,
+    nom_asp                                                                as nom_structure_asp,
+    type_siae                                                              as type_structure,
+    null                                                                   as type_organisation,
+    null                                                                   as type_complet,
+    null                                                                   as habilitee,
+    code_naf,
+    null                                                                   as code_safir,
+    'Flux ASP'                                                             as source,
+    is_dispositif_dc,
+    is_dispositif_mp,
+    is_contrat_passerelle_en_cours,
+    'structure'                                                            as type_etablissement,
+    siret,
+    code_commune,
+    null                                                                   as date_inscription_emplois,
+    null                                                                   as connexion_emplois,
+    true                                                                   as is_siae
+from {{ ref('int_asp__structures_hors_emplois') }}

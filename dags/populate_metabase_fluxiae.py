@@ -105,5 +105,12 @@ with DAG(
         >> TriggerDagRunOperator(
             task_id="trigger_dbt_weekly",
             trigger_dag_id="dbt_weekly",
+            # dbt_asp reconstruit aussi le staging : on attend la fin de dbt_weekly
+            wait_for_completion=True,
+            deferrable=True,
+        )
+        >> TriggerDagRunOperator(
+            task_id="trigger_dbt_asp",
+            trigger_dag_id="dbt_asp",
         )
     )

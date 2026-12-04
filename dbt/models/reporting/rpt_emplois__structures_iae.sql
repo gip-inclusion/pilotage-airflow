@@ -1,7 +1,9 @@
 with siae as (
     select *
     from {{ ref('dim_emplois__etablissements') }}
-    where is_siae is true
+    where
+        is_siae is true
+        and source is distinct from 'Flux ASP' -- structures absentes des Emplois
 ),
 
 communes as (
@@ -18,7 +20,7 @@ select
     siae.code_naf,
     siae.source,
     siae.date_inscription_emplois,
-    siae.active,
+    siae.connexion_emplois,
     siae.structure_conventionnee,
     siae.code_commune,
     communes.nom_commune,
