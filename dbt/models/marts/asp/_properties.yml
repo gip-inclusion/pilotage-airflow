@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: fct_asp__annexe_financiere
+    description: >
+      Annexes financières ASP par mois, une ligne par annexe et par mois d'effet, avec les effectifs
+      conventionnés, les montants répartis sur les mois de l'annexe et le nombre cible de bénéficiaires du RSA,
+      rapprochés des ETP consommés et des salariés bRSA déclarés dans les états mensuels agrégés du même mois.
+      Limité à l'année en cours (dernière année présente dans les états mensuels agrégés) et aux deux années
+      précédentes. Les colonnes issues des états mensuels sont vides pour les mois sans déclaration ; elles
+      reprennent toutes les déclarations quel que soit leur état (filtrer sur `agregats_code_etat_suivi_code`).
+    config:
+      tags:
+        - asp
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - id_annexe_financiere
+            - date_effective
+    columns:
+      - name: id_annexe_financiere_mensuelle
+        description: >
+          Clé technique de la ligne, calculée avec dbt_utils.generate_surrogate_key sur
+          `id_annexe_financiere` et `date_effective`.
+        data_tests:
+          - unique
+          - not_null
+      - name: id_annexe_financiere
+        description: Identifiant ASP de l'annexe financière, jointure avec `emi_afi_id` des états mensuels individuels.
+        data_tests:
+          - not_null
+      - name: id_etablissement
+        description: >
+          Identifiant de l'établissement dans `dim_emplois__etablissements`, retrouvé sur la structure mère
+          de source Export ASP ou Flux ASP de même identifiant ASP (`id_strct_mere`) et de même type de SIAE
+          (`type_structure`). À défaut, retrouvé sur la structure des Emplois de même SIRET et de même type
+          (antenne par exemple), la plus ancienne s'il y en a plusieurs. Vide si aucune des deux ne correspond.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_emplois__etablissements')
+                field: id
+      - name: numero_convention
+        description: Numéro de la convention à laquelle se rattache l'annexe financière.
+      - name: mesure_dispositif
+        description: >
+          Code de la mesure de l'annexe et de son dispositif, DC (droit commun) ou MP (milieu pénitentiaire), issu de
+          `code_mesure_dispositif` de `int_asp__mesure`, parmi AI_DC, ACI_DC, ACI_MP, ACIPA_DC, EI_DC, EI_MP, EIPA_DC,
+          EITI_DC, ETTI_DC. Les contrats passerelle (ACIPA, EIPA) y restent distincts des ACI et EI.
+      - name: numero_annexe_financiere
+        description: >
+          Numéro métier de l'annexe financière, conservé d'une année sur l'autre et pouvant être partagé par des
+          annexes DC et MP de structures différentes : ce n'est pas un identifiant, joindre sur `id_annexe_financiere`.
+      - name: etat_annexe_financiere_code
+        description: État de l'annexe financière, VALIDE, PROVISOIRE ou CLOTURE.
+      - name: date_debut_annexe
+        description: Date de début d'effet de l'annexe financière.
+      - name: date_fin_effet
+        description: Date de fin d'effet de l'annexe financière.
+      - name: departement_id
+        description: >
+          Code INSEE du département de l'annexe, clé de jointure avec `code_departement_insee` de `dim_departement`.
+          Extrait de `numero_annexe_financiere` puis mis au format INSEE : texte sur deux caractères avec le zéro
+          initial (ACI034150012 donne 34, ACI001… donne 01), 2A et 2B pour la Corse, trois chiffres pour l'outre-mer
+          (ACI971160010 donne 971). Les anciens numéros du Nord (ACI59VXX2010) donnent 59.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_departement')
+                field: code_departement_insee
+              config:
+                severity: warn
+      - name: duree_mois
+        description: >
+          Durée totale de l'annexe en mois calendaires, bornes incluses. Peut dépasser le nombre de lignes
+          de l'annexe, limitées aux trois dernières années.
+      - name: date_effective
+        description: Premier jour du mois couvert par la ligne.
+        data_tests:
+          - not_null
+      - name: effectif_mensuel_conventionne
+        description: >
+          Effectif mensuel conventionné de l'annexe (ETP de postes d'insertion), non réparti, identique sur
+          tous les mois de l'annexe. À comparer à `nombre_etp_consommes_reels_mensuels`.
+      - name: effectif_annuel_conventionne_mensualise
+        description: Effectif annuel conventionné de l'annexe divisé par sa durée en mois.
+      - name: montant_total_mensualise
+        description: Montant total de l'aide prévu sur l'annexe, en euros, divisé par sa durée en mois.
+      - name: mt_cofinance_mensualise
+        description: Montant prévu du cofinancement, en euros, divisé par sa durée en mois.
+      - name: nb_brsa_cible_mensuel
+        description: >
+          Nombre cible de bénéficiaires du RSA sur le mois, soit le cofinancement mensualisé divisé par le
+          montant mensuel du RSA en vigueur ce mois-là. Vide si aucun cofinancement n'est prévu.
+      - name: agregats_code_etat_suivi_code
+        description: État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: agregats_nb_tot_salarie_brsa
+        description: Nombre de salariés bénéficiaires du RSA déclarés sur le mois pour l'annexe.
+      - name: nombre_etp_consommes_reels_annuels
+        description: >
+          ETP consommés sur le mois exprimés en base annuelle, soit le total des heures travaillées divisé par la
+          durée annuelle de référence d'un ETP de l'annexe (`duree_heure_annuel_etp`).
+          Vide si l'annexe n'a pas de déclaration pour ce mois.
+      - name: nombre_etp_consommes_reels_mensuels
+        description: ETP consommés sur le mois, soit l'ETP en base annuelle multiplié par 12.

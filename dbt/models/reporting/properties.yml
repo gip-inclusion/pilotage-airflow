@@ -946,8 +946,8 @@ models:
           SIRET actualisé issu de l'ASP.
       - name: destinataire_code_naf
         description: Code NAF de la structure qui reçoit la candidature, issu de l'ASP pour les structures de source Export ASP.
-      - name: destinataire_active
-        description: Entier 0/1 indiquant si l'établissement qui reçoit la candidature est actif sur la plateforme.
+      - name: destinataire_connexion_emplois
+        description: Dernière connexion sur les emplois dans les 7 jours pour l'établissement qui reçoit la candidature, entier 0/1 (`connexion_emplois` de `dim_emplois__etablissements`).
       - name: destinataire_conventionnee
         description: Statut de la convention ASP de l'établissement qui reçoit la candidature (Oui, Non ou Sans convention). Null pour les organisations.
       - name: destinataire_code_commune
@@ -994,8 +994,8 @@ models:
         description: Code SAFIR de l'agence France Travail à l'origine de la candidature. Renseigné uniquement pour les organisations de type FT.
       - name: origine_siret
         description: SIRET de l'établissement à l'origine de la candidature.
-      - name: origine_active
-        description: Entier 0/1 indiquant si l'établissement à l'origine de la candidature est actif sur la plateforme.
+      - name: origine_connexion_emplois
+        description: Dernière connexion sur les emplois dans les 7 jours pour l'établissement à l'origine de la candidature, entier 0/1 (`connexion_emplois` de `dim_emplois__etablissements`).
       - name: origine_conventionnee
         description: Statut de la convention ASP de l'établissement à l'origine de la candidature (Oui, Non ou Sans convention). Null pour les organisations.
       - name: origine_code_commune
@@ -1070,8 +1070,8 @@ models:
           Utilisateur (Antenne), Staff Itou.
       - name: date_inscription_emplois
         description: Date d'inscription de la structure sur les Emplois de l'Inclusion.
-      - name: active
-        description: Entier 0/1 indiquant si la structure est active sur la plateforme.
+      - name: connexion_emplois
+        description: Dernière connexion sur les emplois dans les 7 jours, entier 0/1 (`connexion_emplois` de `dim_emplois__etablissements`).
       - name: structure_conventionnee
         description: Statut de la convention ASP de la structure (Oui, Non ou Sans convention).
       - name: code_commune
