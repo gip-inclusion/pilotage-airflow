@@ -11,7 +11,7 @@ models:
     columns:
       - name: id
         description: Identifiant unique du compte usager dans rdv-insertion.
-        data_tests:
+        tests:
           - not_null
           - unique
       - name: created_at
@@ -54,7 +54,7 @@ models:
     columns:
       - name: id
         description: Identifiant unique du motif dans rdv-insertion.
-        data_tests:
+        tests:
           - not_null
           - unique
       - name: name
@@ -482,3 +482,36 @@ models:
         description: Nombre de participants au RDV.
       - name: max_participants_count
         description: Nombre maximum de participants pour les RDV collectifs.
+
+  - name: stg_rdvi__notifications
+    description: >
+      Toutes les notifications de RDV, tous événements et formats confondus.
+    config:
+      tags:
+        - rdv-insertion
+    columns:
+      - name: id
+        description: Identifiant de la notification source, distinct des identifiants des invitations.
+        tests:
+          - not_null
+          - unique
+      - name: participation_id
+        description: Participation concernée par la notification.
+      - name: event
+        description: Événement de création, modification, annulation ou rappel de la participation.
+      - name: format
+        description: Canal de la notification, notamment sms, email ou postal.
+      - name: rdv_solidarites_rdv_id
+        description: Identifiant externe du RDV dans RDV-Solidarités, différent du rdv_id interne.
+      - name: delivery_status
+        description: Statut source de délivrance. Une valeur absente ne prouve ni succès ni échec.
+      - name: sms_provider
+        description: Fournisseur du SMS, si renseigné.
+      - name: created_at
+        description: Date de création de la notification, sans conversion horaire.
+        tests:
+          - not_null
+      - name: updated_at
+        description: Date de dernière modification de la notification.
+      - name: last_brevo_webhook_received_at
+        description: Date du dernier retour de délivrance de Brevo.

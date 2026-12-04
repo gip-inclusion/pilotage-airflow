@@ -167,3 +167,8 @@ tests:
       INSEE. Si une valeur change ou manque d'un seul côté, le test montre le département concerné
       avec la valeur reçue et la valeur attendue. Les autres tests contrôlent les codes manquants
       et les doublons.
+
+  - name: test_int_rdvi__convocations_source_coverage
+    description: >
+      Chaque notification participation_created aux formats sms, email ou postal doit être
+      regroupée exactement une fois, pour la même participation et le même jour.

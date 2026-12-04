@@ -21,7 +21,7 @@ models:
     config:
       tags:
         - rdv-insertion
-    data_tests:
+    tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
@@ -37,28 +37,28 @@ models:
     columns:
       - name: invitation_id
         description: >
-          Clé technique texte déterministe, calculée avec dbt_utils.generate_surrogate_key
-          sur user_id, follow_up_id et invitation_date. Ce n'est pas un ID d'envoi source.
-        data_tests:
+          Identifiant de l'invitation, calculé à partir de user_id, follow_up_id et invitation_date.
+          Les identifiants des envois d'origine sont dans source_invitation_ids.
+        tests:
           - unique
           - not_null
       - name: user_id
         description: Identifiant de l'usager invité.
-        data_tests:
+        tests:
           - not_null
       - name: follow_up_id
         description: Identifiant du suivi ; peut être absent dans les données source.
       - name: invitation_date
         description: Jour de création selon le timestamp du staging, sans conversion horaire.
-        data_tests:
+        tests:
           - not_null
       - name: created_at
         description: Plus petit created_at des envois non reminder regroupés, sans conversion horaire.
-        data_tests:
+        tests:
           - not_null
       - name: source_invitation_ids
         description: Liste triée des identifiants des envois non reminder regroupés.
-        data_tests:
+        tests:
           - not_null
       - name: is_delivered
         description: >
@@ -109,15 +109,15 @@ models:
                 values: ['not_sent', 'delivered', 'failed', 'unknown']
       - name: failed_formats
         description: Canaux dont tous les envois ont un échec connu, sans succès ni statut inconnu.
-        data_tests:
+        tests:
           - not_null
       - name: delivered_origins
         description: Origines avec au moins un envoi delivered, tous canaux confondus.
-        data_tests:
+        tests:
           - not_null
       - name: failed_origins
         description: Origines dont tous les envois ont un échec connu, sans succès ni statut inconnu.
-        data_tests:
+        tests:
           - not_null
 
   - name: int_rdvi__tous_les_pros
@@ -263,3 +263,129 @@ models:
               - traite
               - type_structure
               - departement
+
+  - name: int_rdvi__convocations
+    description: |
+      Cette table regroupe les notifications qui convoquent un usager à un RDV déjà fixé.
+      Une ligne correspond à une participation et un jour. Par exemple, un SMS et un email
+      créés le même jour pour la même participation comptent comme une seule convocation.
+      Un nouvel envoi le lendemain compte comme une autre convocation.
+
+      On garde uniquement les notifications participation_created, par SMS, email ou courrier.
+      Le jour vient de created_at, sans changement de fuseau horaire. Le champ convocable
+      de la participation n'intervient pas dans la sélection.
+
+      La convocation est considérée comme reçue dès qu'un SMS ou un email est délivré.
+      Elle est en échec seulement si tous ses envois ont échoué. Sinon, sa réception reste
+      inconnue. Un courrier généré ne prouve pas sa réception et garde un statut inconnu.
+      Une convocation reste dans la table même si sa participation est introuvable ;
+      user_id, follow_up_id et rdv_id sont alors nuls et les tests signalent le problème.
+    config:
+      tags:
+        - rdv-insertion
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [participation_id, convocation_date]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "cardinality(source_notification_ids) > 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "delivery_status_postal in ('not_sent', 'unknown')"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not ('postal' = any(failed_formats))"
+    columns:
+      - name: convocation_id
+        description: >
+          Identifiant de la convocation, calculé à partir de participation_id et convocation_date.
+        tests:
+          - unique
+          - not_null
+      - name: participation_id
+        description: Identifiant de la participation de l'usager au RDV.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__participations')
+                field: id
+      - name: user_id
+        description: Identifiant de l'usager convoqué, issu de la participation.
+        tests:
+          - not_null
+      - name: follow_up_id
+        description: Identifiant du suivi de l'usager, issu de la participation.
+        tests:
+          - not_null
+      - name: rdv_id
+        description: Identifiant du RDV dans stg_rdvi__rdvs, issu de la participation.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_rdvi__rdvs')
+                field: id
+      - name: convocation_date
+        description: Date de création des notifications, utilisée pour les regrouper par jour.
+        tests:
+          - not_null
+      - name: created_at
+        description: Date et heure de la première notification de cette convocation.
+        tests:
+          - not_null
+      - name: source_notification_ids
+        description: Identifiants des notifications de cette convocation, triés par ordre croissant.
+        tests:
+          - not_null
+      - name: is_delivered
+        description: |
+          Réception de la convocation :
+
+          - `true` : au moins un SMS ou email a le statut delivered.
+          - `false` : tous les envois ont échoué.
+          - `null` : aucun envoi n'est délivré et au moins un résultat est inconnu.
+
+          Pour un SMS ou email, un statut renseigné autre que delivered compte comme un échec.
+          Un statut absent ou un courrier généré reste un résultat inconnu.
+      - name: delivery_status_email
+        description: |
+          Statut des envois email de la convocation :
+
+          - `not_sent` : aucun email.
+          - `delivered` : au moins un email est délivré.
+          - `failed` : tous les emails ont échoué.
+          - `unknown` : aucun email n'est délivré et au moins un statut manque.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['not_sent', 'delivered', 'failed', 'unknown']
+      - name: delivery_status_sms
+        description: |
+          Statut des envois SMS de la convocation :
+
+          - `not_sent` : aucun SMS.
+          - `delivered` : au moins un SMS est délivré.
+          - `failed` : tous les SMS ont échoué.
+          - `unknown` : aucun SMS n'est délivré et au moins un statut manque.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['not_sent', 'delivered', 'failed', 'unknown']
+      - name: delivery_status_postal
+        description: |
+          Statut des courriers de la convocation :
+
+          - `not_sent` : aucun courrier généré.
+          - `unknown` : au moins un courrier généré, sans preuve de réception.
+        tests:
+          - not_null
+      - name: failed_formats
+        description: >
+          Liste des canaux email ou sms pour lesquels tous les envois ont échoué.
+          Liste vide si aucun canal n'est dans ce cas. Le courrier postal n'y figure jamais.
+        tests:
+          - not_null
