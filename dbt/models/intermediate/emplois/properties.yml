@@ -368,6 +368,8 @@ models:
       le SIRET, le code NAF et la commune proviennent du flux ASP (jointure sur
       `id_strct_mere = structure_id_siae`), sinon des Emplois. Si la valeur ASP est nulle
       (structure absente du flux ASP ou champ non renseigné), on reprend celle des Emplois.
+      Pour ces mêmes structures, le dispositif et le contrat passerelle viennent des annexes financières
+      ASP de la structure mère (`int_asp__annexe_financiere` et `int_asp__mesure`).
     config:
       tags:
         - emplois
@@ -416,3 +418,22 @@ models:
           Code INSEE de la commune de la structure : commune de l'adresse administrative ASP pour
           les structures de source Export ASP, commune de l'adresse C1 des Emplois sinon ou si
           la commune ASP est nulle.
+      - name: is_dispositif_dc
+        description: >
+          Vaut true si la structure mère (`id_strct_mere`) a au moins une annexe financière ASP en droit commun
+          pour le type de SIAE de la structure, toutes périodes confondues, false sinon. Les mesures contrat
+          passerelle comptent avec leur type (ACIPA avec ACI, EIPA avec EI). Renseigné uniquement pour les
+          structures de source Export ASP ayant au moins une annexe financière en vigueur (VALIDE, PROVISOIRE
+          ou CLOTURE) pour le type de SIAE de la structure, vide sinon. Une structure peut être à la fois DC et MP.
+      - name: is_dispositif_mp
+        description: >
+          Vaut true si la structure mère (`id_strct_mere`) a au moins une annexe financière ASP en milieu
+          pénitentiaire pour le type de SIAE de la structure, toutes périodes confondues, false sinon.
+          Renseigné uniquement pour les structures de source Export ASP ayant au moins une annexe financière
+          en vigueur (VALIDE, PROVISOIRE ou CLOTURE)
+          pour le type de SIAE de la structure, vide sinon. Une structure peut être à la fois DC et MP.
+      - name: is_contrat_passerelle_en_cours
+        description: >
+          Vaut true si la structure mère a une annexe financière contrat passerelle (ACIPA pour une ACI, EIPA
+          pour une EI) en cours à la date d'exécution du modèle, false sinon. Renseigné uniquement pour les structures de
+          source Export ASP ayant au moins une annexe financière en vigueur pour leur type de SIAE, vide sinon.

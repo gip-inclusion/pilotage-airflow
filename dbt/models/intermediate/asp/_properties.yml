@@ -1,0 +1,271 @@
+version: 2
+
+models:
+  - name: int_asp__annexe_financiere
+    description: >
+      Annexes financières ASP en vigueur (états VALIDE, PROVISOIRE ou CLOTURE), une ligne par annexe.
+      La source contient une ligne par motif de rejet. Ces colonnes ne sont pas reprises et seul l'avenant
+      le plus récent (`id_avenant_modification` le plus grand) est gardé pour chaque annexe. Les annexes FDI sont exclues.
+    config:
+      tags:
+        - asp
+    columns:
+      - name: id_annexe_financiere
+        description: Identifiant ASP de l'annexe financière, jointure avec `emi_afi_id` des états mensuels individuels.
+        data_tests:
+          - unique
+          - not_null
+      - name: id_structure
+        description: Identifiant ASP de la structure, jointure avec `structure_id_siae` de `stg_asp__structures`.
+      - name: numero_convention
+        description: Numéro de la convention à laquelle se rattache l'annexe financière.
+      - name: mesure_dispositif_id
+        description: Identifiant ASP de la mesure de l'annexe, jointure avec `mesure_dispositif_id` de `int_asp__mesure`.
+      - name: numero_annexe_financiere
+        description: >
+          Numéro métier de l'annexe financière, par exemple ACI034210003 (type de structure, département,
+          année de création sur 2 chiffres, numéro d'ordre). Il est conservé d'une année sur l'autre et peut
+          être partagé par des annexes DC et MP de structures différentes : ce n'est pas un identifiant, joindre
+          sur `id_annexe_financiere`.
+      - name: id_avenant_modification
+        description: Identifiant ASP de l'avenant, unique par version de l'annexe. Seul le plus récent est gardé.
+      - name: etat_annexe_financiere_code
+        description: État de l'avenant, parmi VALIDE, PROVISOIRE ou CLOTURE.
+      - name: effectif_mensuel_conventionne
+        description: >
+          Effectif mensuel conventionné, soit le nombre d'ETP de postes d'insertion conventionnés par l'annexe
+          (`af_etp_postes_insertion`), base du calcul de l'aide au poste.
+      - name: duree_heure_annuel_etp
+        description: Nombre d'heures annuelles correspondant à un ETP sur l'annexe (1607 heures en général).
+      - name: montant_total
+        description: >
+          Montant total de l'aide au poste conventionnée sur la durée de l'annexe, en euros
+          (`af_montant_total_annuel`, proratisé par l'ASP pour les annexes de moins de 12 mois).
+      - name: mt_cofinance
+        description: Montant prévu du cofinancement, par le conseil départemental en général, en euros.
+      - name: date_debut_annexe
+        description: Date de début d'effet de l'annexe financière.
+        data_tests:
+          - not_null
+      - name: date_fin_effet
+        description: Date de fin d'effet de l'annexe financière.
+        data_tests:
+          - not_null
+      - name: duree_mois
+        description: >
+          Durée de l'annexe en mois calendaires, bornes incluses (une annexe du 15/01 au 31/12 compte 12 mois,
+          autant que de lignes dans `int_asp__annexe_financiere_mensuel`).
+      - name: effectif_annuel_conventionne
+        description: >
+          Effectif annuel conventionné, soit les ETP de postes d'insertion multipliés par la durée de l'annexe en mois,
+          divisés par 12. Même calcul que `stg_etp_conventionnes`.
+      - name: numero_departement
+        description: >
+          Numéro du département de l'annexe, extrait de `numero_annexe_financiere` (ACI034150012 donne 34,
+          ACI971160010 donne 971). Le zéro initial est retiré, les anciens numéros du Nord (ACI59VXX2010)
+          donnent 59.
+
+  - name: int_asp__etats_mensuels_indiv
+    description: >
+      États mensuels individuels ASP de l'année en cours et des deux années précédentes, une ligne par
+      déclaration mensuelle. L'année en cours est la dernière année présente dans les données.
+      Les ETP consommés sont calculés à partir des heures travaillées et de la durée annuelle de
+      référence d'un ETP de l'annexe financière (`duree_heure_annuel_etp` de `int_asp__annexe_financiere`).
+    config:
+      tags:
+        - asp
+    columns:
+      - name: emi_afi_id
+        description: Identifiant de l'annexe financière, jointure avec `id_annexe_financiere` de `int_asp__annexe_financiere`.
+      - name: emi_sme_mois
+        description: Mois (1 à 12) de la période déclarée.
+      - name: emi_sme_annee
+        description: Année de la période déclarée.
+      - name: emi_esm_etat_code
+        description: État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: emi_pph_id
+        description: Identifiant ASP du salarié (personne physique), jointure avec `fluxIAE_Salarie`.
+      - name: emi_ctr_id
+        description: Identifiant ASP du contrat.
+      - name: emi_nb_heures_travail
+        description: Nombre d'heures travaillées par le salarié sur le mois au titre de ce contrat.
+      - name: emi_mt_salaire_brut
+        description: Montant du salaire brut versé sur le mois, en euros.
+      - name: emi_salarie_tjs_accomp
+        description: Indique si le salarié est toujours accompagné par la structure.
+      - name: emi_dsm_id
+        description: Identifiant ASP de la déclaration mensuelle individuelle.
+        data_tests:
+          - unique
+          - not_null
+      - name: emi_date_validation
+        description: Date de validation de la déclaration.
+      - name: emi_date_fin_reelle
+        description: Date de fin réelle du contrat, renseignée quand le salarié sort sur le mois.
+      - name: nombre_etp_consommes_reels_annuels
+        description: >
+          ETP consommés sur le mois exprimés en base annuelle, soit les heures travaillées divisées par la
+          durée annuelle de référence d'un ETP de l'annexe (`duree_heure_annuel_etp`).
+          Vide si l'annexe est absente de `int_asp__annexe_financiere` (FDI ou annexe hors VALIDE, PROVISOIRE, CLOTURE).
+      - name: nombre_etp_consommes_reels_mensuels
+        description: ETP consommés sur le mois, soit l'ETP en base annuelle multiplié par 12.
+
+  - name: int_asp__etats_mensuels_agg
+    description: >
+      États mensuels agrégés ASP, une ligne par annexe financière et par mois.
+      Enrichi des ETP consommés calculés comme dans `int_asp__etats_mensuels_indiv`, vides pour les annexes
+      absentes de `int_asp__annexe_financiere` (FDI, annexes hors VALIDE, PROVISOIRE, CLOTURE, et la plupart
+      des annexes de 2021 et avant, absentes de l'export des annexes financières).
+    config:
+      tags:
+        - asp
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - agregats_id_annexe
+            - agregats_annee_suivi
+            - agregats_mois_suivi
+    columns:
+      - name: agregats_id_suivi_mensuel
+        description: Identifiant ASP de la déclaration mensuelle agrégée.
+        data_tests:
+          - unique
+          - not_null
+      - name: agregats_id_annexe
+        description: Identifiant de l'annexe financière, jointure avec `id_annexe_financiere` de `int_asp__annexe_financiere`.
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('int_asp__annexe_financiere')
+              field: id_annexe_financiere
+              config:
+                severity: warn
+      - name: agregats_mois_suivi
+        description: Mois (1 à 12) de la période déclarée.
+      - name: agregats_annee_suivi
+        description: Année de la période déclarée.
+      - name: agregats_code_etat_suivi_code
+        description: État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: agregats_date_validation_suivi
+        description: Date de validation de la déclaration.
+      - name: agregats_nb_tot_salarie
+        description: Nombre de salariés déclarés sur le mois pour l'annexe.
+      - name: agregats_nb_tot_salarie_brsa
+        description: Nombre de salariés bénéficiaires du RSA déclarés sur le mois pour l'annexe.
+      - name: agregats_nb_tot_heures_tout_salarie
+        description: Nombre total d'heures travaillées par l'ensemble des salariés sur le mois.
+      - name: nombre_etp_consommes_reels_annuels
+        description: >
+          ETP consommés sur le mois exprimés en base annuelle, soit le total des heures travaillées divisé par la
+          durée annuelle de référence d'un ETP de l'annexe (`duree_heure_annuel_etp`).
+          Vide si l'annexe est absente de `int_asp__annexe_financiere` (FDI ou annexe hors VALIDE, PROVISOIRE, CLOTURE).
+      - name: nombre_etp_consommes_reels_mensuels
+        description: ETP consommés sur le mois, soit l'ETP en base annuelle multiplié par 12.
+
+  - name: int_asp__annexe_financiere_mensuel
+    description: >
+      Annexes financières de `int_asp__annexe_financiere` éclatées par mois, une ligne par annexe et par mois
+      compris entre la date de début et la date de fin d'effet. L'effectif annuel conventionné et les montants
+      de l'annexe sont répartis à parts égales sur ses mois (colonnes `*_mensualise`). Le nombre cible de
+      bénéficiaires du RSA est calculé avec le montant du RSA en vigueur chaque mois.
+    config:
+      tags:
+        - asp
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - id_annexe_financiere
+            - date_effective
+    columns:
+      - name: id_annexe_financiere_mensuelle
+        description: >
+          Clé technique de la ligne, calculée avec dbt_utils.generate_surrogate_key sur
+          `id_avenant_modification` et `date_effective`.
+        data_tests:
+          - unique
+          - not_null
+      - name: id_annexe_financiere
+        description: Identifiant ASP de l'annexe financière, jointure avec `emi_afi_id` des états mensuels individuels.
+        data_tests:
+          - not_null
+      - name: id_structure
+        description: Identifiant ASP de la structure, jointure avec `structure_id_siae` de `stg_asp__structures`.
+      - name: numero_convention
+        description: Numéro de la convention à laquelle se rattache l'annexe financière.
+      - name: mesure_dispositif_id
+        description: Identifiant ASP de la mesure de l'annexe, jointure avec `mesure_dispositif_id` de `int_asp__mesure`.
+      - name: numero_annexe_financiere
+        description: >
+          Numéro métier de l'annexe financière, conservé d'une année sur l'autre et pouvant être partagé par des
+          annexes DC et MP de structures différentes : ce n'est pas un identifiant, joindre sur `id_annexe_financiere`.
+      - name: id_avenant_modification
+        description: Identifiant ASP de l'avenant le plus récent de l'annexe, dont les valeurs sont reprises.
+      - name: etat_annexe_financiere_code
+        description: État de l'annexe financière, VALIDE, PROVISOIRE ou CLOTURE.
+      - name: date_debut_annexe
+        description: Date de début d'effet de l'annexe financière.
+      - name: date_fin_effet
+        description: Date de fin d'effet de l'annexe financière.
+      - name: numero_departement
+        description: Numéro du département, extrait du numéro de l'annexe financière.
+      - name: duree_mois
+        description: >
+          Durée de l'annexe en mois calendaires, bornes incluses, soit le nombre de lignes de l'annexe
+          dans ce modèle.
+      - name: date_effective
+        description: Premier jour du mois couvert par la ligne.
+        data_tests:
+          - not_null
+      - name: effectif_mensuel_conventionne
+        description: >
+          Effectif mensuel conventionné de l'annexe (ETP de postes d'insertion), non réparti, identique sur
+          tous les mois de l'annexe.
+      - name: effectif_annuel_conventionne_mensualise
+        description: Effectif annuel conventionné de l'annexe divisé par sa durée en mois.
+      - name: montant_total_mensualise
+        description: Montant total de l'aide prévu sur l'annexe, en euros, divisé par sa durée en mois.
+      - name: mt_cofinance_mensualise
+        description: Montant prévu du cofinancement, en euros, divisé par sa durée en mois.
+      - name: nb_brsa_cible_mensuel
+        description: >
+          Nombre cible de bénéficiaires du RSA sur le mois, soit le cofinancement mensualisé divisé par le
+          montant mensuel du RSA en vigueur le mois de la ligne (référentiel ASP MT_ME_RSA, barème national
+          ou barème propre à Mayotte). Vide si aucun cofinancement n'est prévu (`mt_cofinance` vide).
+
+  - name: int_asp__mesure
+    description: >
+      Mesures ASP (types de SIAE déclinés par dispositif), une ligne par mesure, avec le type de SIAE
+      correspondant, le dispositif (droit commun ou milieu pénitentiaire) et l'indicateur contrat passerelle.
+      Necessaire car une même structure peut avoir deux mesures différentes, sur deux annexes financières différentes.
+    config:
+      tags:
+        - asp
+    columns:
+      - name: mesure_dispositif_id
+        description: Identifiant ASP de la mesure, jointure avec `mesure_dispositif_id` des annexes financières.
+        data_tests:
+          - unique
+          - not_null
+      - name: code_mesure
+        description: Code de la mesure (AI, ACI, EI, ETTI, EITI, FDI, ACIPA, EIPA).
+      - name: code_mesure_dispositif
+        description: Code de la mesure suffixé du dispositif, par exemple ACI_DC ou EI_MP.
+      - name: libelle_mesure
+        description: Libellé de la mesure.
+      - name: date_debut_effet
+        description: Date de début d'effet de la mesure.
+      - name: date_fin_effet
+        description: Date de fin d'effet de la mesure, vide si elle est toujours en vigueur.
+      - name: type_siae
+        description: >
+          Type de SIAE de la mesure, comparable au `type` des structures des Emplois : code de la mesure,
+          ACI pour ACIPA et EI pour EIPA.
+      - name: is_contrat_passerelle
+        description: Vaut true pour les mesures contrat passerelle (ACIPA, EIPA).
+      - name: dispositif
+        description: Dispositif de la mesure, DC (droit commun) ou MP (milieu pénitentiaire).
+        data_tests:
+          - accepted_values:
+              values:
+                - DC
+                - MP

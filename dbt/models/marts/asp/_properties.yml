@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: fct_asp__annexe_financiere
+    description: >
+      Annexes financières ASP par mois, une ligne par annexe et par mois d'effet, avec les effectifs
+      conventionnés, les montants répartis sur les mois de l'annexe et le nombre cible de bénéficiaires du RSA,
+      rapprochés des ETP consommés et des salariés bRSA déclarés dans les états mensuels agrégés du même mois.
+      Limité à l'année en cours (dernière année présente dans les états mensuels agrégés) et aux deux années
+      précédentes. Les colonnes issues des états mensuels sont vides pour les mois sans déclaration ; elles
+      reprennent toutes les déclarations quel que soit leur état (filtrer sur `agregats_code_etat_suivi_code`).
+    config:
+      tags:
+        - asp
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - id_annexe_financiere
+            - date_effective
+    columns:
+      - name: id_annexe_financiere_mensuelle
+        description: >
+          Clé technique de la ligne, calculée avec dbt_utils.generate_surrogate_key sur
+          `id_avenant_modification` et `date_effective`.
+        data_tests:
+          - unique
+          - not_null
+      - name: id_annexe_financiere
+        description: Identifiant ASP de l'annexe financière, jointure avec `emi_afi_id` des états mensuels individuels.
+        data_tests:
+          - not_null
+      - name: id_structure
+        description: Identifiant ASP de la structure, jointure avec `structure_id_siae` de `stg_asp__structures`.
+      - name: numero_convention
+        description: Numéro de la convention à laquelle se rattache l'annexe financière.
+      - name: mesure_dispositif_id
+        description: Identifiant ASP de la mesure de l'annexe, jointure avec `mesure_dispositif_id` de `int_asp__mesure`.
+      - name: numero_annexe_financiere
+        description: >
+          Numéro métier de l'annexe financière, conservé d'une année sur l'autre et pouvant être partagé par des
+          annexes DC et MP de structures différentes : ce n'est pas un identifiant, joindre sur `id_annexe_financiere`.
+      - name: id_avenant_modification
+        description: Identifiant ASP de l'avenant le plus récent de l'annexe, dont les valeurs sont reprises.
+      - name: etat_annexe_financiere_code
+        description: État de l'annexe financière, VALIDE, PROVISOIRE ou CLOTURE.
+      - name: date_debut_annexe
+        description: Date de début d'effet de l'annexe financière.
+      - name: date_fin_effet
+        description: Date de fin d'effet de l'annexe financière.
+      - name: numero_departement
+        description: Numéro du département, extrait du numéro de l'annexe financière.
+      - name: duree_mois
+        description: >
+          Durée totale de l'annexe en mois calendaires, bornes incluses. Peut dépasser le nombre de lignes
+          de l'annexe, limitées aux trois dernières années.
+      - name: date_effective
+        description: Premier jour du mois couvert par la ligne.
+        data_tests:
+          - not_null
+      - name: effectif_mensuel_conventionne
+        description: >
+          Effectif mensuel conventionné de l'annexe (ETP de postes d'insertion), non réparti, identique sur
+          tous les mois de l'annexe. À comparer à `nombre_etp_consommes_reels_mensuels`.
+      - name: effectif_annuel_conventionne_mensualise
+        description: Effectif annuel conventionné de l'annexe divisé par sa durée en mois.
+      - name: montant_total_mensualise
+        description: Montant total de l'aide prévu sur l'annexe, en euros, divisé par sa durée en mois.
+      - name: mt_cofinance_mensualise
+        description: Montant prévu du cofinancement, en euros, divisé par sa durée en mois.
+      - name: nb_brsa_cible_mensuel
+        description: >
+          Nombre cible de bénéficiaires du RSA sur le mois, soit le cofinancement mensualisé divisé par le
+          montant mensuel du RSA en vigueur ce mois-là. Vide si aucun cofinancement n'est prévu.
+      - name: agregats_code_etat_suivi_code
+        description: État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: agregats_nb_tot_salarie_brsa
+        description: Nombre de salariés bénéficiaires du RSA déclarés sur le mois pour l'annexe.
+      - name: nombre_etp_consommes_reels_annuels
+        description: >
+          ETP consommés sur le mois exprimés en base annuelle, soit le total des heures travaillées divisé par la
+          durée annuelle de référence d'un ETP de l'annexe (`duree_heure_annuel_etp`).
+          Vide si l'annexe n'a pas de déclaration pour ce mois.
+      - name: nombre_etp_consommes_reels_mensuels
+        description: ETP consommés sur le mois, soit l'ETP en base annuelle multiplié par 12.
