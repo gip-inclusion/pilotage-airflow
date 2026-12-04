@@ -24,6 +24,5 @@ select
     "date_dernière_candidature" as date_derniere_candidature,
     "date_dernière_connexion"   as date_derniere_connexion,
     active,
-    brsa,
     "date_mise_à_jour_metabase" as date_mise_a_jour_metabase
 from {{ source('raw_emplois', 'organisations_v0') }}
