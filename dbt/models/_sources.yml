@@ -11,11 +11,13 @@ sources:
     tables:
       - name: fluxIAE_AnnexeFinanciere
       - name: fluxIAE_ContratMission
+      - name: fluxIAE_EtatMensuelAgregat
       - name: fluxIAE_EtatMensuelIndiv
       - name: fluxIAE_Missions
       - name: fluxIAE_MissionsEtatMensuelIndiv
       - name: fluxIAE_RefCategorieSort
       - name: fluxIAE_RefMontantIae
+      - name: fluxIAE_RefMesure
       - name: fluxIAE_RefMotifSort
       - name: fluxIAE_RefNiveauFormation
       - name: fluxIAE_RefFormeContrat

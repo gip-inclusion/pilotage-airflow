@@ -45,6 +45,9 @@ final as (
         s.code_naf,
         o.code_safir,
         s.source,
+        s.is_dispositif_dc,
+        s.is_dispositif_mp,
+        s.is_contrat_passerelle_en_cours,
         case
             when s.uid is null then 'organisation'
             when o.uid is null then 'structure'

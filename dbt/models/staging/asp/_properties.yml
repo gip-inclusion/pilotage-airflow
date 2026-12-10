@@ -14,6 +14,7 @@ models:
     config:
       tags:
         - emplois
+        - asp
     columns:
       - name: structure_date_creation
         description: Date de création de la fiche structure dans le système ASP, en texte au format DD/MM/YYYY HH:MM:SS.
@@ -88,3 +89,601 @@ models:
         description: Code INSEE de la commune de l'adresse de gestion.
       - name: structure_identifiant_corresp_technique
         description: Identifiant du correspondant technique ASP de la structure.
+      - name: structure_adresse_mail_corresp_technique
+        description: Adresse e-mail du correspondant technique ASP de la structure.
+      - name: structure_adresse_nom_corresp_technique
+        description: Nom du correspondant technique ASP de la structure.
+
+  - name: stg_asp__annexe_financiere
+    description: >
+      Annexes financières des SIAE issues du flux ASP. L'annexe financière fixe chaque année, pour une
+      structure et un dispositif, le nombre d'ETP d'insertion conventionnés et le montant de l'aide au poste.
+      Une ligne par avenant (`af_id_avenant_modification`) d'une annexe (`af_id_annexe_financiere`) :
+      chaque renouvellement ou modification crée un nouvel avenant et l'ancien passe à l'état HISTORISE.
+      Seule exception, un avenant rejeté pour plusieurs motifs apparaît une fois par motif de rejet.
+      Le numéro d'annexe (ex ACI034210003) contient le type de structure, le département,
+      les 2 derniers chiffres du millésime et le numéro d'ordre.
+      Les dates `af_date_*` sont converties du texte DD/MM/YYYY en date.
+    config:
+      tags:
+        - asp
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - af_id_avenant_modification
+              - af_motif_rejet_id
+    columns:
+      - name: af_id_structure
+        description: Identifiant ASP de la structure, jointure avec `structure_id_siae` de `stg_asp__structures`.
+        tests:
+          - not_null
+      - name: af_numero_convention
+        description: Numéro de la convention à laquelle se rattache l'annexe financière.
+      - name: af_mesure_dispositif_id
+        description: Identifiant interne ASP de la mesure (dispositif) de l'annexe. Correspond au type de structure.
+      - name: af_mesure_dispositif_code
+        description: >
+          Code de la mesure, type de structure suivi du suffixe _DC (droit commun) ou _MP (milieu pénitentiaire),
+          par exemple ACI_DC, EI_MP, ETTI_DC, EITI_DC, FDI_DC, ACIPA_DC.
+      - name: af_numero_annexe_financiere
+        description: >
+          Numéro métier de l'annexe financière, par exemple ACI034210003 (type de structure, département,
+          millésime sur 2 chiffres, numéro d'ordre). Commun à tous les avenants d'une même annexe.
+      - name: af_numero_avenant_renouvellement
+        description: Numéro de l'avenant de renouvellement de l'annexe.
+      - name: af_numero_avenant_modification
+        description: Numéro de l'avenant de modification, 0 pour l'annexe initiale puis incrémenté à chaque modification.
+      - name: af_id_annexe_financiere
+        description: Identifiant ASP de l'annexe financière, commun à tous ses avenants.
+        tests:
+          - not_null
+      - name: af_id_avenant_modification
+        description: Identifiant ASP de l'avenant, unique par version de l'annexe (hors doublons dus aux motifs de rejet).
+        tests:
+          - not_null
+      - name: af_date_depot_dde_financement
+        description: Date de dépôt de la demande de financement.
+      - name: af_etat_annexe_financiere_id
+        description: Identifiant interne ASP de l'état de l'annexe.
+      - name: af_etat_annexe_financiere_code
+        description: >
+          État de l'avenant, parmi BROUILLON, SAISI, PROVISOIRE, VALIDE, REJETE, HISTORISE, CLOTURE,
+          DDEANNULE, ANNULE. Les avenants en vigueur sont VALIDE, PROVISOIRE ou CLOTURE.
+        tests:
+          - not_null
+      - name: af_indicateur_suspension
+        description: Indique si l'annexe est suspendue.
+      - name: af_indicateur_derogation
+        description: Indique si l'annexe bénéficie d'une dérogation.
+      - name: af_nb_effectif_total_annee_prec
+        description: Effectif total de la structure l'année précédente, en nombre de personnes.
+      - name: af_etp_effectif_total_annee_prec
+        description: Effectif total de la structure l'année précédente, en ETP.
+      - name: af_nb_pers_agrees_pole_emploi_iae_annee_prec
+        description: Nombre de personnes agréées IAE par France Travail l'année précédente.
+      - name: af_etp_pers_agrees_pole_emploi_iae_annee_prec
+        description: ETP des personnes agréées IAE par France Travail l'année précédente.
+      - name: af_nb_benef_en_inser_annee_prec
+        description: Nombre de bénéficiaires en insertion l'année précédente.
+      - name: af_etp_benef_en_inser_annee_prec
+        description: ETP des bénéficiaires en insertion l'année précédente.
+      - name: af_nb_sal_encadrement_tech_accomp_sociop
+        description: Nombre de salariés d'encadrement technique et d'accompagnement socio-professionnel.
+      - name: af_etp_encadrement_tech_accomp_sociop_annee_prec
+        description: ETP d'encadrement technique et d'accompagnement socio-professionnel l'année précédente.
+      - name: af_nb_sal_perm_encadrement_tech_sal_insertion
+        description: Nombre de salariés permanents encadrant techniquement les salariés en insertion.
+      - name: af_etp_perm_encadrement_tech_sal_insertion_annee_prec
+        description: ETP des permanents encadrant techniquement les salariés en insertion l'année précédente.
+      - name: af_nb_sal_perm_acc_sociop
+        description: Nombre de salariés permanents chargés de l'accompagnement socio-professionnel.
+      - name: af_etp_perm_acc_sociop_annee_prec
+        description: ETP des permanents chargés de l'accompagnement socio-professionnel l'année précédente.
+      - name: af_nb_trava_non_salaries
+        description: Nombre de travailleurs non salariés (bénévoles, dirigeants non rémunérés...).
+      - name: af_etp_trava_non_salaries
+        description: ETP des travailleurs non salariés.
+      - name: af_nb_presta_ext_enca_tech_accomp_sociop_annee_prec
+        description: Nombre de prestataires externes d'encadrement technique ou d'accompagnement l'année précédente.
+      - name: af_etp_presta_ext_enca_tech_accomp_sociopa_annee_prec
+        description: ETP des prestataires externes d'encadrement technique ou d'accompagnement l'année précédente.
+      - name: af_eff_nb_trav_indep_agrees_pole_emploi_eiti_annee_prec
+        description: EITI uniquement, nombre de travailleurs indépendants agréés par France Travail l'année précédente.
+      - name: af_eff_etp_trav_indep_agrees_pole_emploi_eiti_annee_prec
+        description: EITI uniquement, ETP des travailleurs indépendants agréés par France Travail l'année précédente.
+      - name: af_eff_nb_trav_indep_avec_contrat_eiti_hors_iae_annee_prec
+        description: EITI uniquement, nombre de travailleurs indépendants sous contrat hors IAE l'année précédente.
+      - name: af_eff_etp_trav_indep_avec_contrat_eiti_hors_iae_annee_prec
+        description: EITI uniquement, ETP des travailleurs indépendants sous contrat hors IAE l'année précédente.
+      - name: af_date_debut_effet
+        description: Date de début d'effet de l'annexe.
+      - name: af_date_fin_effet
+        description: Date de fin d'effet de l'annexe.
+      - name: af_etp_postes_insertion
+        description: Nombre d'ETP de postes d'insertion conventionnés par l'annexe, base du calcul de l'aide au poste.
+      - name: af_etp_nb_pph
+        description: Nombre d'ETP PPH (pph = id_salarie, personne physique hxxxx) déclaré dans l'annexe
+      - name: af_duree_heure_annuel_etp_id
+        description: Identifiant interne ASP de la durée annuelle de référence d'un ETP.
+      - name: af_duree_heure_annuel_etp_code
+        description: Code de la durée annuelle de référence d'un ETP.
+      - name: af_duree_heure_annuel_etp_valeur
+        description: Nombre d'heures annuelles correspondant à un ETP (1607 heures en général).
+      - name: af_montant_unitaire_annuel_id
+        description: Identifiant interne ASP du montant unitaire annuel de l'aide au poste.
+      - name: af_montant_unitaire_annuel_code
+        description: Code du montant unitaire annuel de l'aide au poste.
+      - name: af_montant_unitaire_annuel_valeur
+        description: Montant annuel de l'aide au poste pour un ETP, en euros.
+      - name: af_montant_total_annuel
+        description: Montant total annuel de l'aide au poste conventionnée, en euros.
+      - name: af_indic_cofinancement
+        description: Indique si l'aide au poste est cofinancée par un autre financeur que l'État.
+      - name: af_mt_cofinance
+        description: Montant prévu du cofinancement par le CD en général, en euros.
+      - name: af_id_financeur_id
+        description: Identifiant interne ASP du cofinanceur.
+      - name: af_id_financeur_code
+        description: Code du cofinanceur (conseil départemental par exemple).
+      - name: af_mt_total_aide
+        description: Montant total de l'aide, en euros.
+      - name: af_mt_total_avance
+        description: Montant total de l'avance versée, en euros.
+      - name: af_indic_perimetre_milieu_penitentiaire
+        description: Indique si l'annexe couvre une activité en milieu pénitentiaire.
+      - name: af_nature_action_id
+        description: Identifiant de la nature de l'action.
+      - name: af_nature_action_code
+        description: Code de la nature de l'action.
+      - name: af_description_action
+        description: Description libre de l'action portée par la structure.
+      - name: af_nombre_etp_cdi_inclusion
+        description: Nombre d'ETP en CDI inclusion (salariés de plus de 57 ans).
+      - name: af_percent_conv_cdi_inclusion
+        description: Pourcentage de l'annexe conventionné en CDI inclusion.
+      - name: af_type_d_aide_id
+        description: Identifiant du type d'aide.
+      - name: af_type_d_aide_code
+        description: Code du type d'aide.
+      - name: af_pourcentage_avance
+        description: Pourcentage de l'aide versé en avance.
+      - name: af_montant_reel_cofinance
+        description: Montant réellement cofinancé, en euros.
+      - name: af_mt_tot_masse_salariale
+        description: Masse salariale totale de la structure, en euros.
+      - name: af_part_salaries_agrees
+        description: Part des salariés agréés dans l'effectif.
+      - name: af_total_produits_exploit
+        description: Total des produits d'exploitation de la structure, en euros.
+      - name: af_date_cloture_exercice
+        description: Date de clôture du dernier exercice comptable.
+      - name: af_part_produits_exploit_vente_presta
+        description: Part des produits d'exploitation issue de la vente de biens ou de prestations.
+      - name: af_aides_subventions_comp
+        description: Montant des aides et subventions complémentaires, en euros.
+      - name: af_commune
+        description: Montant des aides de la commune, en euros.
+      - name: af_intercomm
+        description: Montant des aides de l'intercommunalité, en euros.
+      - name: af_departement
+        description: Montant des aides du département, en euros.
+      - name: af_region
+        description: Montant des aides de la région, en euros.
+      - name: af_etat
+        description: Montant des aides de l'État hors aide au poste, en euros.
+      - name: af_fse
+        description: Montant des aides du Fonds social européen, en euros.
+      - name: af_plie
+        description: Montant des aides du PLIE (plan local pour l'insertion et l'emploi), en euros.
+      - name: af_agefiph
+        description: Montant des aides de l'AGEFIPH, en euros.
+      - name: af_autre_aide_publique
+        description: Montant des autres aides publiques, en euros.
+      - name: af_origine_autre_aide_publique
+        description: Origine des autres aides publiques, en texte libre.
+      - name: af_fondation
+        description: Montant des aides de fondations, en euros.
+      - name: af_nb_prev_sorties
+        description: Nombre prévisionnel de sorties sur la période.
+      - name: af_taux_prev_sorties_dynamiques
+        description: Taux prévisionnel de sorties dynamiques.
+      - name: af_taux_prev_sorties_durable
+        description: Taux prévisionnel de sorties vers l'emploi durable.
+      - name: af_taux_prev_sorties_trans
+        description: Taux prévisionnel de sorties vers l'emploi de transition.
+      - name: af_taux_prev_sorties_positives
+        description: Taux prévisionnel de sorties positives.
+      - name: af_duree_collective_hebdo
+        description: Durée collective hebdomadaire de travail, en texte au format HH:MM.
+      - name: af_prec_conv_cadre_connu
+        description: Référence de la convention cadre précédente, si connue.
+      - name: af_autre_conventionnement
+        description: Indique si la structure porte un autre conventionnement IAE.
+      - name: af_num_annexe_ei
+        description: Numéro de l'annexe EI portée par la même structure, le cas échéant.
+      - name: af_num_annexe_aci
+        description: Numéro de l'annexe ACI portée par la même structure, le cas échéant.
+      - name: af_num_annexe_ai
+        description: Numéro de l'annexe AI portée par la même structure, le cas échéant.
+      - name: af_num_annexe_etti
+        description: Numéro de l'annexe ETTI portée par la même structure, le cas échéant.
+      - name: af_orga_conv_iae_fdi
+        description: Indique si l'organisme est conventionné au titre du fonds départemental d'insertion.
+      - name: af_nature_organisme_iae
+        description: Nature de l'organisme porteur.
+      - name: af_indic_chrs
+        description: Indique si la structure est un CHRS (centre d'hébergement et de réinsertion sociale).
+      - name: af_indic_organisme_formation
+        description: Indique si la structure est un organisme de formation.
+      - name: af_indic_autre_conv_hors_iae
+        description: Indique si la structure dispose d'un autre conventionnement hors IAE.
+      - name: af_autre_conv_hors_iae
+        description: Libellé de l'autre conventionnement hors IAE.
+      - name: af_indic_service_personnes
+        description: Indique si la structure exerce une activité de services à la personne.
+      - name: af_indic_declaration
+        description: Indique si la structure est déclarée au titre des services à la personne.
+      - name: af_indic_agrement_qualite
+        description: Indique si la structure dispose de l'agrément qualité des services à la personne.
+      - name: af_indic_portee_regionale
+        description: Indique si l'action a une portée régionale.
+      - name: af_indic_fgie
+        description: Indique si la structure bénéficie du fonds de garantie pour l'insertion économique (FGIE).
+      - name: af_indic_fond_terr_fr_active
+        description: Indique si la structure bénéficie d'un fonds territorial France Active.
+      - name: af_indic_garantie_bancaire
+        description: Indique si la structure bénéficie d'une garantie bancaire.
+      - name: af_indic_apport_ou_credit
+        description: Indique si la structure bénéficie d'un apport ou d'un crédit.
+      - name: af_indic_autre_garan_banc
+        description: Indique si la structure bénéficie d'une autre garantie bancaire.
+      - name: af_indic_autres_fonds_solid
+        description: Indique si la structure bénéficie d'autres fonds solidaires.
+      - name: af_indic_fin_bancaire
+        description: Indique si la structure bénéficie d'un financement bancaire.
+      - name: af_nb_banques
+        description: Nombre de banques partenaires.
+      - name: af_mt_tot_fin_obtenu
+        description: Montant total des financements obtenus, en euros.
+      - name: af_indic_apport_capital_risque
+        description: Indique un apport en capital-risque.
+      - name: af_indic_apport_sifa
+        description: Indique un apport de la SIFA (Société d'investissement France Active).
+      - name: af_indic_apport_ides
+        description: Indique un apport de l'IDES (Institut de développement de l'économie sociale).
+      - name: af_indic_apport_autre
+        description: Indique un autre apport en fonds propres.
+      - name: af_indic_interv_dla
+        description: Indique une intervention du DLA (dispositif local d'accompagnement).
+      - name: af_nom_dla
+        description: Nom du DLA intervenu.
+      - name: af_nature_action_dla_id
+        description: Identifiant interne ASP de la nature de l'action DLA.
+      - name: af_nature_action_dla_code
+        description: Code de la nature de l'action DLA.
+      - name: icf_date_debut_action_init
+        description: Date de début de l'action initiale, laissée en texte car quelques valeurs ne sont pas au format DD/MM/YYYY.
+      - name: af_date_etat_brouillon
+        description: Date de passage de l'avenant à l'état BROUILLON.
+      - name: af_date_etat_saisie_termine
+        description: Date de passage de l'avenant à l'état SAISI.
+      - name: af_date_etat_rejete
+        description: Date de passage de l'avenant à l'état REJETE.
+      - name: af_motif_rejet_id
+        description: Identifiant interne ASP du motif de rejet. Un avenant rejeté pour plusieurs motifs a une ligne par motif.
+      - name: af_motif_rejet_code
+        description: Code du motif de rejet, par exemple TIT_RIB_KO ou DEN_ORG_KO.
+      - name: af_date_etat_provisoire
+        description: Date de passage de l'avenant à l'état PROVISOIRE.
+      - name: af_date_etat_valide
+        description: Date de passage de l'avenant à l'état VALIDE.
+      - name: af_date_etat_historise
+        description: Date de passage de l'avenant à l'état HISTORISE, quand un avenant plus récent le remplace.
+      - name: af_date_etat_dde_annulation
+        description: Date de la demande d'annulation de l'avenant.
+      - name: af_motif_dde_annulation_id
+        description: Identifiant interne ASP du motif de la demande d'annulation.
+      - name: af_motif_dde_annulation_code
+        description: Code du motif de la demande d'annulation.
+      - name: af_date_etat_annule
+        description: Date de passage de l'avenant à l'état ANNULE.
+      - name: af_date_etat_cloture
+        description: Date de passage de l'avenant à l'état CLOTURE, une fois la période terminée.
+      - name: af_date_signature
+        description: Date de signature de l'avenant.
+      - name: af_date_reception_asp
+        description: Date de réception de l'avenant par l'ASP.
+
+  - name: stg_asp__etats_mensuel_indiv
+    description: >
+      États mensuels individuels (EMI) issus du flux ASP. Chaque mois, la structure déclare à l'ASP,
+      pour chaque salarié en insertion et chaque contrat, les heures travaillées et la part d'ETP consommée
+      au titre d'une annexe financière. Les ETPs déclarés ici ne sont pas exacts car arrondis au dixième.
+      Ces déclarations servent au calcul et au versement de l'aide au poste.
+      Une ligne par déclaration (`emi_dsm_id`), soit par salarié, contrat, annexe financière et mois.
+      Un même contrat peut être déclaré sur deux annexes financières le même mois.
+      Les colonnes `emi_dsm_*` (chiffre d'affaires, rendez-vous, ACRE) ne sont renseignées que pour les EITI.
+      Les dates sont converties du texte DD/MM/YYYY (avec heure pour la création et la modification).
+    config:
+      tags:
+        - asp
+    columns:
+      - name: emi_date_creation
+        description: Date et heure de création de la déclaration dans le système ASP.
+      - name: emi_date_modification
+        description: Date et heure de dernière modification de la déclaration dans le système ASP.
+      - name: emi_afi_id
+        description: Identifiant de l'annexe financière, jointure avec `af_id_annexe_financiere` de `stg_asp__annexe_financiere`.
+        tests:
+          - not_null
+      - name: emi_sme_mois
+        description: Mois (1 à 12) de la période déclarée.
+        tests:
+          - not_null
+      - name: emi_sme_annee
+        description: Année de la période déclarée.
+        tests:
+          - not_null
+      - name: emi_esm_etat_id
+        description: Identifiant interne ASP de l'état de la déclaration.
+      - name: emi_esm_etat_code
+        description: >
+          État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: emi_sme_version
+        description: Numéro de version de la saisie mensuelle, incrémenté à chaque nouvelle saisie de la déclaration du mois.
+      - name: emi_date_validation
+        description: Date de validation de la déclaration.
+      - name: emi_pph_id
+        description: Identifiant ASP du salarié (personne physique), jointure avec `fluxIAE_Salarie`.
+        tests:
+          - not_null
+      - name: emi_ctr_id
+        description: Identifiant ASP du contrat, jointure avec `fluxIAE_ContratMission`.
+        tests:
+          - not_null
+      - name: emi_nb_heures_travail
+        description: Nombre d'heures travaillées par le salarié sur le mois au titre de ce contrat.
+      - name: emi_nb_mission
+        description: Nombre de missions sur le mois, renseigné pour les AI, ETTI et EITI.
+      - name: emi_nb_heures_facturees
+        description: Nombre d'heures facturées sur le mois, renseigné uniquement pour les EITI.
+      - name: emi_mt_salaire_brut
+        description: Montant du salaire brut versé sur le mois, en euros.
+      - name: emi_salarie_tjs_accomp
+        description: Indique si le salarié est toujours accompagné par la structure.
+      - name: emi_part_etp
+        description: Part d'ETP consommée par le salarié sur le mois, utilisée pour le suivi des ETP réalisés.
+      - name: emi_date_fin_reelle
+        description: Date de fin réelle du contrat, renseignée quand le salarié sort sur le mois.
+      - name: emi_motif_sortie_id
+        description: Identifiant du motif de sortie, jointure avec `rms_id` de `fluxIAE_RefMotifSort`.
+      - name: emi_motif_sortie_code
+        description: Code du motif de sortie.
+      - name: emi_dsm_id
+        description: Identifiant ASP de la déclaration mensuelle individuelle.
+        tests:
+          - not_null
+          - unique
+      - name: emi_coefficient_degressive
+        description: Coefficient de dégressivité appliqué à l'aide au poste, 1 en général (0.7 par exemple pour une aide réduite).
+      - name: emi_dsm_ca_reel
+        description: EITI uniquement, chiffre d'affaires réel du travailleur indépendant sur le mois, en euros.
+      - name: emi_dsm_ca_lisse
+        description: EITI uniquement, chiffre d'affaires lissé du travailleur indépendant, en euros.
+      - name: emi_dsm_rdv_phy
+        description: EITI uniquement, nombre de rendez-vous d'accompagnement en présentiel sur le mois.
+      - name: emi_dsm_rdv_dis
+        description: EITI uniquement, nombre de rendez-vous d'accompagnement à distance sur le mois.
+      - name: emi_dsm_rdv_com
+        description: EITI uniquement, nombre de rendez-vous d'accompagnement commercial sur le mois.
+      - name: emi_dsm_rdv_soc
+        description: EITI uniquement, nombre de rendez-vous d'accompagnement social sur le mois.
+      - name: emi_dsm_acre
+        description: EITI uniquement, indique si le travailleur indépendant bénéficie de l'ACRE (aide aux créateurs et repreneurs d'entreprise).
+      - name: emi_dsm_nb_rdv_mens_ti
+        description: EITI uniquement, nombre total de rendez-vous du travailleur indépendant sur le mois.
+      - name: emi_dsm_nb_mois
+        description: EITI uniquement, nombre de mois d'accompagnement du travailleur indépendant.
+
+  - name: stg_asp__ref_motifs_sortie
+    description: >
+      Référentiel ASP des motifs de sortie des salariés en insertion. Un même motif (`rms_code`)
+      est décliné une fois par mesure (`rme_id`), d'où une ligne par couple motif et mesure,
+      identifiée par `rms_id`. Chaque motif est rattaché à une catégorie de sortie (`rcs_id`).
+    config:
+      tags:
+        - emplois
+    columns:
+      - name: rms_id
+        description: Identifiant du motif de sortie pour une mesure, jointure avec `emi_motif_sortie_id` de `stg_asp__etats_mensuel_indiv`.
+        tests:
+          - not_null
+          - unique
+      - name: rms_code
+        description: Code du motif de sortie, commun à toutes les mesures (par exemple 4 pour une embauche en CDI non aidé).
+      - name: rms_libelle
+        description: Libellé du motif de sortie.
+      - name: rme_id
+        description: >
+          Identifiant de la mesure à laquelle s'applique le motif, correspond à `af_mesure_dispositif_id`
+          (1 AI, 2 ACI, 3 EI, 4 ETTI, 5 FDI...). Vide pour quelques motifs.
+      - name: rcs_id
+        description: Catégorie de sortie du motif, jointure avec `rcs_id` de `stg_asp__ref_categories_sortie`.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_asp__ref_categories_sortie')
+                field: rcs_id
+      - name: rms_date_deb_effet
+        description: Date de début de validité du motif.
+      - name: rms_date_fin_effet
+        description: Date de fin de validité du motif, vide si le motif est toujours en vigueur.
+
+  - name: stg_asp__ref_categories_sortie
+    description: >
+      Référentiel ASP des catégories de sortie, qui regroupent les motifs de sortie.
+      Une ligne par catégorie (emploi durable, emploi de transition, sorties positives,
+      autres sorties, retrait des sorties constatées).
+    config:
+      tags:
+        - emplois
+    columns:
+      - name: rcs_id
+        description: Identifiant de la catégorie de sortie.
+        tests:
+          - not_null
+          - unique
+      - name: rcs_code
+        description: Code de la catégorie de sortie, identique à `rcs_id`.
+      - name: rcs_libelle
+        description: Libellé de la catégorie de sortie.
+      - name: rcs_date_deb_effet
+        description: Date de début de validité de la catégorie.
+      - name: rcs_date_fin_effet
+        description: Date de fin de validité de la catégorie, vide si elle est toujours en vigueur.
+
+  - name: stg_asp__ref_montants_iae
+    description: >
+      Référentiel ASP des montants et durées de référence de l'IAE, par mesure et par période de validité.
+      Il contient le montant annuel de l'aide au poste pour un ETP (MT_AN_ETP), le nombre d'heures
+      annuelles d'un ETP (DUR_AN_ETP, DUR_AN_ETP_ENC_TECH) et le forfait RSA mensuel (MT_ME_RSA, MT_ME_RSA100).
+      Une ligne par valeur, identifiée par `rmi_id`. Les libellés contiennent des fautes de frappe côté ASP,
+      il faut donc filtrer sur `rmi_code` plutôt que sur `rmi_libelle`.
+      Ne peut pas être rajouté a dim_etablissements car la valeur change très souvent.
+    config:
+      tags:
+        - emplois
+    columns:
+      - name: rmi_id
+        description: >
+          Identifiant de la valeur de référence, jointure avec `af_montant_unitaire_annuel_id`
+          et `af_duree_heure_annuel_etp_id` de `stg_asp__annexe_financiere`.
+        tests:
+          - not_null
+          - unique
+      - name: rmi_code
+        description: Code du type de valeur, parmi MT_AN_ETP, DUR_AN_ETP, DUR_AN_ETP_ENC_TECH, MT_ME_RSA, MT_ME_RSA100.
+        tests:
+          - not_null
+      - name: rmi_libelle
+        description: Libellé du type de valeur, saisi librement par l'ASP et parfois mal orthographié.
+      - name: rmi_valeur
+        description: Valeur de référence, en euros pour les montants et en heures pour les durées.
+      - name: rme_id
+        description: Identifiant de la mesure concernée, correspond à `af_mesure_dispositif_id` (1 AI, 2 ACI, 3 EI, 4 ETTI...).
+      - name: code_dpt
+        description: Code du département quand la valeur lui est propre (seul 976, Mayotte, est présent), vide sinon.
+      - name: rmi_date_debut_effet
+        description: Date de début de validité de la valeur.
+      - name: rmi_date_fin_effet
+        description: Date de fin de validité de la valeur, vide si elle est toujours en vigueur.
+
+  - name: stg_asp__ref_mesures
+    description: >
+      Référentiel ASP des mesures, c'est-à-dire des types de structures conventionnées (AI, ACI, EI, ETTI,
+      FDI, EITI, ACIPA, EIPA) déclinés par dispositif, droit commun ou milieu pénitentiaire.
+      Une ligne par mesure, identifiée par `rme_id`.
+    config:
+      tags:
+        - emplois
+    columns:
+      - name: rme_id
+        description: >
+          Identifiant de la mesure, jointure avec `af_mesure_dispositif_id` de `stg_asp__annexe_financiere`
+          et `rme_id` des référentiels de motifs de sortie et de montants IAE.
+        tests:
+          - not_null
+          - unique
+      - name: rme_code_mesure
+        description: Type de structure de la mesure, par exemple ACI ou EITI, commun au droit commun et au milieu pénitentiaire.
+      - name: rme_code_mesure_disp
+        description: Code de la mesure suffixé du dispositif (_DC droit commun, _MP milieu pénitentiaire), correspond à `af_mesure_dispositif_code`.
+        tests:
+          - not_null
+          - unique
+      - name: rme_libelle_mesure
+        description: Libellé du type de structure, par exemple Atelier et Chantier d'Insertion.
+      - name: rdi_id
+        description: Identifiant du dispositif, 1 pour le droit commun et 2 pour le milieu pénitentiaire.
+      - name: rme_date_debut_effet
+        description: Date de début de validité de la mesure.
+      - name: rme_date_fin_effet
+        description: Date de fin de validité de la mesure, vide si elle est toujours en vigueur.
+
+  - name: stg_asp__etats_mensuel_agg
+    description: >
+      États mensuels agrégés issus du flux ASP. Chaque mois, la structure déclare pour chaque annexe
+      financière les totaux de salariés, d'heures et d'ETP réalisés, qui servent au versement de l'aide au poste.
+      Une ligne par annexe financière et par mois (`agregats_id_suivi_mensuel`). Les totaux de salariés et
+      d'heures correspondent à la somme des états mensuels individuels de l'annexe sur le mois.
+      Les colonnes CDI inclusion (`*_cdii`), missions et heures facturées, et travailleurs indépendants (`*_ti`)
+      ne sont renseignées que pour les structures concernées et valent 0 sinon.
+      Les dates sont converties du texte DD/MM/YYYY (avec heure pour la création et la modification).
+    config:
+      tags:
+        - asp
+    columns:
+      - name: agregats_id_annexe
+        description: Identifiant de l'annexe financière, jointure avec `af_id_annexe_financiere` de `stg_asp__annexe_financiere` et `emi_afi_id` des états mensuels individuels.
+        data_tests:
+          - not_null
+      - name: agregats_id_suivi_mensuel
+        description: Identifiant ASP de la déclaration mensuelle agrégée.
+        data_tests:
+          - unique
+          - not_null
+      - name: agregats_mois_suivi
+        description: Mois (1 à 12) de la période déclarée.
+      - name: agregats_annee_suivi
+        description: Année de la période déclarée.
+      - name: agregats_code_etat_suivi_id
+        description: Identifiant ASP de l'état de la déclaration.
+      - name: agregats_code_etat_suivi_code
+        description: État de la déclaration, parmi BROUILLON, SAISI, VALIDE, DEBLOQUE, REJETE.
+      - name: agregats_version_suivi
+        description: Numéro de version de la déclaration, incrémenté à chaque nouvelle saisie.
+      - name: agregats_nb_tot_salarie
+        description: Nombre de salariés déclarés sur le mois pour l'annexe.
+      - name: agregats_nb_tot_salarie_brsa
+        description: Nombre de salariés bénéficiaires du RSA déclarés sur le mois pour l'annexe.
+      - name: agregats_nb_tot_salarie_actif
+        description: Nombre de salariés actifs sur le mois, au sens de l'ASP.
+      - name: agregats_nb_tot_salarie_actif_brsa
+        description: Nombre de salariés actifs sur le mois bénéficiaires du RSA.
+      - name: agregats_nb_tot_heures_tout_salarie
+        description: Nombre total d'heures travaillées par l'ensemble des salariés sur le mois.
+      - name: agregats_nb_total_mission
+        description: Nombre total de missions réalisées sur le mois.
+      - name: agregats_nb_tot_heures_facturees_tout_salarie
+        description: Nombre total d'heures facturées sur le mois.
+      - name: agregats_montant_forfaitaire_verse
+        description: Montant de l'aide au poste versé pour le mois, en euros.
+      - name: agregats_nb_tot_heures_aide_poste
+        description: Nombre d'heures retenues pour le calcul de l'aide au poste.
+      - name: agregats_nb_heures_lissees
+        description: Nombre d'heures lissées sur le mois, calculé par l'ASP.
+      - name: agregats_nb_etp_realises
+        description: Nombre d'ETP réalisés sur le mois, calculé par l'ASP.
+      - name: agregats_taux_realisation
+        description: Taux de réalisation du mois en pourcentage, calculé par l'ASP.
+      - name: agregats_nb_heures_declarees_salaries_cdii
+        description: Nombre d'heures déclarées pour les salariés en CDI inclusion.
+      - name: agregats_nb_heures_realises_cdii
+        description: Nombre d'heures réalisées par les salariés en CDI inclusion.
+      - name: agregats_nb_tot_salaries_cdii
+        description: Nombre de salariés en CDI inclusion déclarés sur le mois.
+      - name: agregats_nb_etp_realises_cdii
+        description: Nombre d'ETP réalisés en CDI inclusion sur le mois.
+      - name: agregats_ca_reel_tous_ti
+        description: Chiffre d'affaires réel de l'ensemble des travailleurs indépendants sur le mois, pour les EITI.
+      - name: agregats_ca_lisse_tous_ti
+        description: Chiffre d'affaires lissé de l'ensemble des travailleurs indépendants sur le mois, pour les EITI.
+      - name: agregats_rdv_tous_ti
+        description: Nombre de rendez-vous d'accompagnement de l'ensemble des travailleurs indépendants sur le mois, pour les EITI.
+      - name: agregats_date_creation_suivi
+        description: Date et heure de création de la déclaration dans le système ASP.
+      - name: agregats_date_modification_suivi
+        description: Date et heure de dernière modification de la déclaration dans le système ASP.
+      - name: agregats_date_validation_suivi
+        description: Date de validation de la déclaration.

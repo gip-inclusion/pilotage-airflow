@@ -1342,6 +1342,25 @@ models:
         description: >
           Origine de la création de la structure. Valeurs possibles : Export ASP, Export GEIQ,
           Utilisateur (Antenne), Staff Itou. Null pour les organisations non rapprochées.
+      - name: is_dispositif_dc
+        description: >
+          Vaut true si la structure mère (`id_strct_mere`) a au moins une annexe financière ASP en droit commun
+          pour le type de SIAE de la structure, toutes périodes confondues, false sinon. Les mesures contrat
+          passerelle comptent avec leur type (ACIPA avec ACI, EIPA avec EI). Renseigné uniquement pour les
+          structures de source Export ASP ayant au moins une annexe financière en vigueur (VALIDE, PROVISOIRE
+          ou CLOTURE) pour le type de SIAE de la structure, vide sinon. Une structure peut être à la fois DC et MP.
+      - name: is_dispositif_mp
+        description: >
+          Vaut true si la structure mère (`id_strct_mere`) a au moins une annexe financière ASP en milieu
+          pénitentiaire pour le type de SIAE de la structure, toutes périodes confondues, false sinon.
+          Renseigné uniquement pour les structures de source Export ASP ayant au moins une annexe financière
+          en vigueur (VALIDE, PROVISOIRE ou CLOTURE)
+          pour le type de SIAE de la structure, vide sinon. Une structure peut être à la fois DC et MP.
+      - name: is_contrat_passerelle_en_cours
+        description: >
+          Vaut true si la structure mère a une annexe financière contrat passerelle (ACIPA pour une ACI, EIPA
+          pour une EI) en cours à la date d'exécution du modèle, false sinon. Renseigné uniquement pour les structures de
+          source Export ASP ayant au moins une annexe financière en vigueur pour leur type de SIAE, vide sinon.
       - name: date_inscription_emplois
         description: >
           Date d'inscription de l'établissement sur les Emplois de l'Inclusion. Pour un établissement
