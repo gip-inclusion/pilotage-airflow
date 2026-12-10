@@ -1,0 +1,94 @@
+version: 2
+
+unit_tests:
+  - name: rdv_invitations_personnes_et_canaux
+    description: >
+      Compte une personne une seule fois par RDV et une invitation une seule fois dans le total, même avec
+      plusieurs canaux. Ignore les invitations sans RDV attribué.
+    model: int_rdvi__rdv_invitation_stats
+    given:
+      - input: ref('int_rdvi__invitations')
+        format: sql
+        rows: |
+          select *
+          from (values
+              ('i1', 101, true, 'delivered', 'delivered', 'not_sent'),
+              ('i2', 101, true, 'not_sent', 'delivered', 'not_sent'),
+              ('i3', 102, false, 'failed', 'not_sent', 'not_sent'),
+              ('i4', 103, null, 'unknown', 'not_sent', 'not_sent'),
+              ('i5', 104, true, 'not_sent', 'not_sent', 'delivered'),
+              ('i6', 105, null, 'failed', 'unknown', 'not_sent'),
+              ('i7', 101, true, 'delivered', 'not_sent', 'not_sent'),
+              ('i8', 999, true, 'delivered', 'not_sent', 'not_sent'),
+              ('sans_attribution', 998, true, 'delivered', 'not_sent', 'not_sent')
+          ) as fixture (invitation_id, user_id, is_delivered, delivery_status_email, delivery_status_sms, delivery_status_postal)
+      - input: ref('int_rdvi__invitation_rdv_attribution')
+        rows:
+          - {invitation_id: i1, rdv_id: 1}
+          - {invitation_id: i2, rdv_id: 1}
+          - {invitation_id: i3, rdv_id: 1}
+          - {invitation_id: i4, rdv_id: 1}
+          - {invitation_id: i5, rdv_id: 1}
+          - {invitation_id: i6, rdv_id: 1}
+          - {invitation_id: i7, rdv_id: 3}
+          - {invitation_id: i8, rdv_id: null}
+    expect:
+      rows:
+        - rdv_id: 1
+          invitations_count: 6
+          delivered_invitations_count: 3
+          failed_invitations_count: 1
+          unknown_delivery_invitations_count: 2
+          delivered_email_invitations_count: 1
+          delivered_sms_invitations_count: 2
+          delivered_postal_invitations_count: 1
+          invited_users_count: 5
+          users_with_delivered_invitation_count: 2
+        - rdv_id: 3
+          invitations_count: 1
+          delivered_invitations_count: 1
+          failed_invitations_count: 0
+          unknown_delivery_invitations_count: 0
+          delivered_email_invitations_count: 1
+          delivered_sms_invitations_count: 0
+          delivered_postal_invitations_count: 0
+          invited_users_count: 1
+          users_with_delivered_invitation_count: 1
+
+  - name: rdv_convocations_remise_confirmee
+    description: >
+      Distingue une convocation enregistrée d’une remise confirmée. Un échec ou une remise inconnue ne
+      vaut pas une remise confirmée.
+    model: int_rdvi__rdv_convocation_stats
+    given:
+      - input: ref('int_rdvi__convocations')
+        format: sql
+        rows: |
+          select *
+          from (values
+              (1, true),
+              (1, false),
+              (2, false),
+              (2, null),
+              (6, true),
+              (null, true),
+              (7, null),
+              (8, false)
+          ) as fixture (rdv_id, is_delivered)
+    expect:
+      rows:
+        - rdv_id: 1
+          has_convocation: true
+          has_delivered_convocation: true
+        - rdv_id: 2
+          has_convocation: true
+          has_delivered_convocation: false
+        - rdv_id: 6
+          has_convocation: true
+          has_delivered_convocation: true
+        - rdv_id: 7
+          has_convocation: true
+          has_delivered_convocation: false
+        - rdv_id: 8
+          has_convocation: true
+          has_delivered_convocation: false
