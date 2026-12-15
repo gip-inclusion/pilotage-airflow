@@ -11,8 +11,8 @@ dim_departement as (
 )
 
 select
-    organisations.id   as organisation_id,
-    organisations.name as organisation_name,
+    organisations.id   as id_organisation,
+    organisations.name as nom_organisation,
     dim_departement.code_departement_insee,
     dim_departement.nom_departement,
     dim_departement.nom_region

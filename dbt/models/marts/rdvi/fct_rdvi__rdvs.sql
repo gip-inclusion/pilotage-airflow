@@ -32,36 +32,36 @@ participation_counts as (
 )
 
 select
-    rdvs.id                                                             as rdv_id,
-    rdvs.starts_at,
-    rdvs.time_zone,
+    rdvs.id                                                             as id_rdv,
+    rdvs.starts_at                                                      as date_debut,
+    rdvs.time_zone                                                      as fuseau_horaire,
     case
         when rdvs.status is null or rdvs.status = 'unknown' then 'Non renseigné'
         when rdvs.status = 'seen' then 'Honoré'
         when rdvs.status = 'excused' then 'Annulé par l’usager'
         when rdvs.status = 'revoked' then 'Annulé par le service'
         when rdvs.status = 'noshow' then 'Absence non excusée'
-    end                                                                 as status,
-    rdvs.cancelled_at,
-    rdvs.created_at,
-    {{ date_id_from_date("rdvs.created_at::date") }}                    as created_date_id,
-    rdvs.created_by,
-    rdvs.organisation_id,
-    rdvs.motif_id,
-    motifs.motif_category_id,
-    motif_categories.name                                               as motif_category_name,
+    end                                                                 as statut,
+    rdvs.cancelled_at                                                   as date_annulation,
+    rdvs.created_at                                                     as date_creation,
+    {{ date_id_from_date("rdvs.created_at::date") }}                    as date_creation_id,
+    rdvs.created_by                                                     as origine_creation,
+    rdvs.organisation_id                                                as id_organisation,
+    rdvs.motif_id                                                       as id_motif,
+    motifs.motif_category_id                                            as id_categorie_motif,
+    motif_categories.name                                               as nom_categorie_motif,
     motifs.collectif                                                    as is_collective,
-    coalesce(participation_counts.participants_count, 0)                as participants_count,
-    coalesce(participation_counts.attended_users_count, 0)              as attended_users_count,
-    coalesce(invitation_stats.invitations_count, 0)                     as invitations_count,
-    coalesce(invitation_stats.delivered_invitations_count, 0)           as delivered_invitations_count,
-    coalesce(invitation_stats.failed_invitations_count, 0)              as failed_invitations_count,
-    coalesce(invitation_stats.unknown_delivery_invitations_count, 0)    as unknown_delivery_invitations_count,
-    coalesce(invitation_stats.delivered_email_invitations_count, 0)     as delivered_email_invitations_count,
-    coalesce(invitation_stats.delivered_sms_invitations_count, 0)       as delivered_sms_invitations_count,
-    coalesce(invitation_stats.delivered_postal_invitations_count, 0)    as delivered_postal_invitations_count,
-    coalesce(invitation_stats.invited_users_count, 0)                   as invited_users_count,
-    coalesce(invitation_stats.users_with_delivered_invitation_count, 0) as users_with_delivered_invitation_count,
+    coalesce(participation_counts.participants_count, 0)                as nombre_inscriptions,
+    coalesce(participation_counts.attended_users_count, 0)              as nombre_presences,
+    coalesce(invitation_stats.invitations_count, 0)                     as nombre_invitations,
+    coalesce(invitation_stats.delivered_invitations_count, 0)           as nombre_invitations_remises,
+    coalesce(invitation_stats.failed_invitations_count, 0)              as nombre_invitations_en_echec,
+    coalesce(invitation_stats.unknown_delivery_invitations_count, 0)    as nombre_invitations_statut_remise_inconnu,
+    coalesce(invitation_stats.delivered_email_invitations_count, 0)     as nombre_invitations_remises_par_email,
+    coalesce(invitation_stats.delivered_sms_invitations_count, 0)       as nombre_invitations_remises_par_sms,
+    coalesce(invitation_stats.delivered_postal_invitations_count, 0)    as nombre_invitations_remises_par_courrier,
+    coalesce(invitation_stats.invited_users_count, 0)                   as nombre_utilisateurs_invites,
+    coalesce(invitation_stats.users_with_delivered_invitation_count, 0) as nombre_utilisateurs_avec_invitation_remise,
     coalesce(convocation_stats.has_convocation, false)                  as has_convocation,
     coalesce(convocation_stats.has_delivered_convocation, false)        as has_delivered_convocation
 from rdvs
