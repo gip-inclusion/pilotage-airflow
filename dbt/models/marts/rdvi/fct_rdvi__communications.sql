@@ -63,25 +63,25 @@ communications as (
 )
 
 select
-    communications.communication_id,
+    communications.communication_id                            as id_communication,
     communications.type,
-    communications.user_id,
-    communications.follow_up_id,
-    communications.rdv_id,
-    communications.rdv_attribution_comment,
-    follow_ups.motif_category_id,
-    motif_categories.name                                      as motif_category_name,
-    communications.created_at,
-    {{ date_id_from_date("communications.created_at::date") }} as created_date_id,
-    communications.source_invitation_ids,
-    communications.source_notification_ids,
+    communications.user_id                                     as id_utilisateur,
+    communications.follow_up_id                                as id_suivi,
+    communications.rdv_id                                      as id_rdv,
+    communications.rdv_attribution_comment                     as commentaire_attribution_rdv,
+    follow_ups.motif_category_id                               as id_categorie_motif,
+    motif_categories.name                                      as nom_categorie_motif,
+    communications.created_at                                  as date_premier_envoi,
+    {{ date_id_from_date("communications.created_at::date") }} as date_premier_envoi_id,
+    communications.source_invitation_ids                       as ids_invitations_sources,
+    communications.source_notification_ids                     as ids_notifications_sources,
     communications.is_delivered,
-    communications.delivery_status_email,
-    communications.delivery_status_sms,
-    communications.delivery_status_postal,
-    communications.failed_formats,
-    communications.delivered_origins,
-    communications.failed_origins
+    communications.delivery_status_email                       as statut_remise_email,
+    communications.delivery_status_sms                         as statut_remise_sms,
+    communications.delivery_status_postal                      as statut_remise_courrier,
+    communications.failed_formats                              as canaux_en_echec,
+    communications.delivered_origins                           as origines_avec_remise,
+    communications.failed_origins                              as origines_en_echec
 from communications
 left join follow_ups
     on communications.follow_up_id = follow_ups.id

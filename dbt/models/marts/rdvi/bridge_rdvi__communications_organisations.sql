@@ -1,7 +1,7 @@
 with invitation_sources as (
     select
-        communication_id,
-        unnest(source_invitation_ids) as source_invitation_id
+        id_communication,
+        unnest(ids_invitations_sources) as source_invitation_id
     from {{ ref('fct_rdvi__communications') }}
     where type = 'invitation'
 ),
@@ -20,8 +20,8 @@ rdvs as (
 )
 
 select distinct
-    invitation_sources.communication_id,
-    invitations_organisations.organisation_id
+    invitation_sources.id_communication,
+    invitations_organisations.organisation_id as id_organisation
 from invitation_sources
 inner join invitations_organisations
     on invitation_sources.source_invitation_id = invitations_organisations.invitation_id
@@ -29,9 +29,9 @@ inner join invitations_organisations
 union all
 
 select
-    convocations.communication_id,
-    rdvs.organisation_id
+    convocations.id_communication,
+    rdvs.organisation_id as id_organisation
 from convocations
 inner join rdvs
-    on convocations.rdv_id = rdvs.id
+    on convocations.id_rdv = rdvs.id
 where rdvs.organisation_id is not null

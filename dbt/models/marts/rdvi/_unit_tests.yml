@@ -44,87 +44,87 @@ unit_tests:
           - {rdv_id: 6, has_convocation: true, has_delivered_convocation: true}
     expect:
       rows:
-        - rdv_id: 1
-          participants_count: 6
-          attended_users_count: 1
-          invitations_count: 6
-          delivered_invitations_count: 3
-          failed_invitations_count: 1
-          unknown_delivery_invitations_count: 2
-          delivered_email_invitations_count: 1
-          delivered_sms_invitations_count: 2
-          delivered_postal_invitations_count: 1
-          invited_users_count: 5
-          users_with_delivered_invitation_count: 2
+        - id_rdv: 1
+          nombre_inscriptions: 6
+          nombre_presences: 1
+          nombre_invitations: 6
+          nombre_invitations_remises: 3
+          nombre_invitations_en_echec: 1
+          nombre_invitations_statut_remise_inconnu: 2
+          nombre_invitations_remises_par_email: 1
+          nombre_invitations_remises_par_sms: 2
+          nombre_invitations_remises_par_courrier: 1
+          nombre_utilisateurs_invites: 5
+          nombre_utilisateurs_avec_invitation_remise: 2
           has_convocation: true
           has_delivered_convocation: true
-        - rdv_id: 2
-          participants_count: 1
-          attended_users_count: 0
-          invitations_count: 0
-          delivered_invitations_count: 0
-          failed_invitations_count: 0
-          unknown_delivery_invitations_count: 0
-          delivered_email_invitations_count: 0
-          delivered_sms_invitations_count: 0
-          delivered_postal_invitations_count: 0
-          invited_users_count: 0
-          users_with_delivered_invitation_count: 0
+        - id_rdv: 2
+          nombre_inscriptions: 1
+          nombre_presences: 0
+          nombre_invitations: 0
+          nombre_invitations_remises: 0
+          nombre_invitations_en_echec: 0
+          nombre_invitations_statut_remise_inconnu: 0
+          nombre_invitations_remises_par_email: 0
+          nombre_invitations_remises_par_sms: 0
+          nombre_invitations_remises_par_courrier: 0
+          nombre_utilisateurs_invites: 0
+          nombre_utilisateurs_avec_invitation_remise: 0
           has_convocation: true
           has_delivered_convocation: false
-        - rdv_id: 3
-          participants_count: 1
-          attended_users_count: 0
-          invitations_count: 1
-          delivered_invitations_count: 1
-          failed_invitations_count: 0
-          unknown_delivery_invitations_count: 0
-          delivered_email_invitations_count: 1
-          delivered_sms_invitations_count: 0
-          delivered_postal_invitations_count: 0
-          invited_users_count: 1
-          users_with_delivered_invitation_count: 1
+        - id_rdv: 3
+          nombre_inscriptions: 1
+          nombre_presences: 0
+          nombre_invitations: 1
+          nombre_invitations_remises: 1
+          nombre_invitations_en_echec: 0
+          nombre_invitations_statut_remise_inconnu: 0
+          nombre_invitations_remises_par_email: 1
+          nombre_invitations_remises_par_sms: 0
+          nombre_invitations_remises_par_courrier: 0
+          nombre_utilisateurs_invites: 1
+          nombre_utilisateurs_avec_invitation_remise: 1
           has_convocation: false
           has_delivered_convocation: false
-        - rdv_id: 4
-          participants_count: 1
-          attended_users_count: 0
-          invitations_count: 0
-          delivered_invitations_count: 0
-          failed_invitations_count: 0
-          unknown_delivery_invitations_count: 0
-          delivered_email_invitations_count: 0
-          delivered_sms_invitations_count: 0
-          delivered_postal_invitations_count: 0
-          invited_users_count: 0
-          users_with_delivered_invitation_count: 0
+        - id_rdv: 4
+          nombre_inscriptions: 1
+          nombre_presences: 0
+          nombre_invitations: 0
+          nombre_invitations_remises: 0
+          nombre_invitations_en_echec: 0
+          nombre_invitations_statut_remise_inconnu: 0
+          nombre_invitations_remises_par_email: 0
+          nombre_invitations_remises_par_sms: 0
+          nombre_invitations_remises_par_courrier: 0
+          nombre_utilisateurs_invites: 0
+          nombre_utilisateurs_avec_invitation_remise: 0
           has_convocation: false
           has_delivered_convocation: false
-        - rdv_id: 5
-          participants_count: 0
-          attended_users_count: 0
-          invitations_count: 0
-          delivered_invitations_count: 0
-          failed_invitations_count: 0
-          unknown_delivery_invitations_count: 0
-          delivered_email_invitations_count: 0
-          delivered_sms_invitations_count: 0
-          delivered_postal_invitations_count: 0
-          invited_users_count: 0
-          users_with_delivered_invitation_count: 0
+        - id_rdv: 5
+          nombre_inscriptions: 0
+          nombre_presences: 0
+          nombre_invitations: 0
+          nombre_invitations_remises: 0
+          nombre_invitations_en_echec: 0
+          nombre_invitations_statut_remise_inconnu: 0
+          nombre_invitations_remises_par_email: 0
+          nombre_invitations_remises_par_sms: 0
+          nombre_invitations_remises_par_courrier: 0
+          nombre_utilisateurs_invites: 0
+          nombre_utilisateurs_avec_invitation_remise: 0
           has_convocation: false
           has_delivered_convocation: false
-        - rdv_id: 6
-          participants_count: 1
-          attended_users_count: 0
-          invitations_count: 0
-          delivered_invitations_count: 0
-          failed_invitations_count: 0
-          unknown_delivery_invitations_count: 0
-          delivered_email_invitations_count: 0
-          delivered_sms_invitations_count: 0
-          delivered_postal_invitations_count: 0
-          invited_users_count: 0
-          users_with_delivered_invitation_count: 0
+        - id_rdv: 6
+          nombre_inscriptions: 1
+          nombre_presences: 0
+          nombre_invitations: 0
+          nombre_invitations_remises: 0
+          nombre_invitations_en_echec: 0
+          nombre_invitations_statut_remise_inconnu: 0
+          nombre_invitations_remises_par_email: 0
+          nombre_invitations_remises_par_sms: 0
+          nombre_invitations_remises_par_courrier: 0
+          nombre_utilisateurs_invites: 0
+          nombre_utilisateurs_avec_invitation_remise: 0
           has_convocation: true
           has_delivered_convocation: true
