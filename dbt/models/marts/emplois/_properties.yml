@@ -1255,6 +1255,34 @@ models:
       Pour les structures importées de l'ASP (source Export ASP), le nom, le SIRET, le code NAF et
       la commune proviennent du flux ASP, sinon des Emplois.
       Les colonnes propres à un seul type d'établissement sont nulles pour l'autre.
+    semantic_model:
+      enabled: true
+      name: emplois_etablissements
+    agg_time_dimension: dbt_run_started_at
+    metrics:
+      - name: emplois_siae_actives_actuelles
+        label: SIAE actives actuelles
+        description: >-
+          Nombre d'établissements SIAE dont la convention ASP est active (Oui),
+          au grain de la dimension, dans le dernier état disponible.
+          Le champ active de la plateforme n'entre pas dans cette définition.
+          Le temps d'agrégation identifie la construction dbt, pas un historique d'activité.
+        type: derived
+        expr: coalesce(siae_count, 0)
+        input_metrics:
+          - name: emplois_siae_actives_actuelles_base
+            alias: siae_count
+      # dbt Core 1.12.3 omet fill_nulls_with dans les métriques inline.
+      # Le coalesce de la métrique publique garantit un total nul à zéro.
+      - name: emplois_siae_actives_actuelles_base
+        description: Compteur interne au grain établissement, utilisé par la métrique publique.
+        hidden: true
+        type: simple
+        agg: count
+        expr: id
+        filter: >-
+          {{ Dimension('etablissement__is_siae') }} is true
+          and {{ Dimension('etablissement__structure_conventionnee') }} = 'Oui'
     config:
       tags:
         - emplois
@@ -1267,6 +1295,9 @@ models:
         description: >
           Identifiant de l'établissement, hash des UUID de la structure et de l'organisation.
           Stable d'une exécution à l'autre tant que le rapprochement ne change pas.
+        entity:
+          name: etablissement
+          type: primary
         tests:
           - not_null
           - unique
@@ -1309,12 +1340,20 @@ models:
         description: Nom de l'organisation saisi sur les Emplois. Null pour les structures non rapprochées.
       - name: structure_conventionnee
         description: Statut de la convention ASP de la structure, Oui (convention active), Non (convention inactive) ou Sans convention (GEIQ, OPCS, etc.). Null pour les organisations non rapprochées.
+        dimension:
+          type: categorical
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Oui', 'Non', 'Sans convention']
       - name: nom_structure_asp
         description: >
             Dénomination de la structure à l'ASP. Renseignée uniquement pour les structures de source Export ASP.
             Le nom de la structure peut différer entre les emplois et l'ASP, les deux sont corrects il est donc nécessaire d'exposer les deux.
       - name: type_structure
         description: Code du type de structure, par exemple ACI, EI, AI, ETTI, EITI, GEIQ, EA ou OPCS.
+        dimension:
+          type: categorical
       - name: type_organisation
         description: Code du type d'organisation, par exemple FT, ML, CAP_EMPLOI, DEPT, CCAS ou Autre.
       - name: type_complet
@@ -1336,6 +1375,9 @@ models:
           Code INSEE de la commune de l'établissement. Pour les structures de source Export ASP,
           commune de l'adresse administrative ASP, sinon commune de l'adresse C1 des Emplois.
           Pour un établissement rapproché, commune de la structure.
+        entity:
+          name: commune
+          type: foreign
       - name: code_safir
         description: Code SAFIR de l'agence France Travail. Renseigné uniquement pour les organisations de type FT.
       - name: source
@@ -1356,6 +1398,19 @@ models:
           d'activité. Vaut false pour les autres types et pour les organisations sans structure employeuse.
           Vaut NULL si une structure employeuse existe mais que son type est absent ou vide.
         data_type: boolean
+        dimension:
+          type: categorical
+      - name: dbt_run_started_at
+        description: >-
+          Début de l'invocation dbt qui a matérialisé cette table, persisté en UTC.
+          Temps technique pour MetricFlow ; ne décrit ni la fraîcheur des sources,
+          ni la date d'inscription, ni un état historique de l'établissement.
+        data_type: timestamp with time zone
+        granularity: day
+        dimension:
+          type: time
+        tests:
+          - not_null
 
   - name: dim_emplois__utilisateurs_professionnels
     description: >-

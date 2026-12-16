@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: time_spine_daily
+    config:
+      tags:
+        - daily
+    description: >-
+      On reprend dim_date sans la ligne « Date inconnue » pour fournir à MetricFlow
+      un calendrier sans trous. Il sert de repère pour les calculs dans le temps.
+      On le garde en table pour qu'il reste disponible quand un autre DAG reconstruit dim_date.
+    time_spine:
+      standard_granularity_column: date_jour
+    columns:
+      - name: date_jour
+        data_type: date
+        granularity: day
+        tests:
+          - not_null
+          - unique

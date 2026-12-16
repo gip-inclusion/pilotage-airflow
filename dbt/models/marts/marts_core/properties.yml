@@ -131,16 +131,26 @@ models:
       ainsi que des informations sur les codes postaux, l'EPCI, la zone d'emploi et la CLPE.
       Lorsque certaines informations sont absentes pour une commune mais disponibles pour sa commune parente,
       elles sont complétées à partir de cette dernière.
+    semantic_model:
+      enabled: true
+      name: communes
 
     columns:
       - name: code_commune_insee
         description: "Code commune INSEE"
+        entity:
+          name: commune
+          type: primary
+        dimension:
+          type: categorical
         tests:
           - not_null
           - unique
 
       - name: nom_commune
         description: "Nom de la commune"
+        dimension:
+          type: categorical
         tests:
           - not_null
 
@@ -152,6 +162,8 @@ models:
 
       - name: code_region_insee
         description: "Code région INSEE"
+        dimension:
+          type: categorical
         tests:
           - not_null
           - relationships:
@@ -161,9 +173,13 @@ models:
 
       - name: nom_region
         description: "Nom de la région"
+        dimension:
+          type: categorical
 
       - name: code_departement_insee
         description: "Code département INSEE"
+        dimension:
+          type: categorical
         tests:
           - not_null
           - relationships:
@@ -173,6 +189,8 @@ models:
 
       - name: nom_departement
         description: "Nom du département"
+        dimension:
+          type: categorical
 
       - name: nom_departement_complet
         description: "Code et nom du département concaténés"

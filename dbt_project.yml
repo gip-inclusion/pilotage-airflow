@@ -2,6 +2,12 @@ name: 'dbt_pilotage'
 version: '1.0.0'
 config-version: 2
 
+# Avec dbt 1.12.3, l'analyse partielle peut compter deux fois une même métrique
+# après la modification d'un modèle, puis échouer avec une erreur de doublon.
+# On la désactive pour que dbt relise tout le projet à chaque exécution.
+flags:
+  partial_parse: false
+
 profile: 'dbt_pilotage'
 
 vars:
@@ -17,7 +23,7 @@ snapshot-paths: ["dbt/snapshots"]
 
 packages-install-path: ".dbt/packages"
 clean-targets:
-    - .dbt/target
+    - target
     - .dbt/packages
 
 models:
