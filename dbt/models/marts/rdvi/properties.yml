@@ -176,6 +176,50 @@ models:
       COUNT(DISTINCT id_communication) pour éviter les doublons. Recalculer ce total pour chaque
       zone géographique : une même invitation peut concerner plusieurs départements.
 
+    semantic_model:
+      enabled: true
+      name: rdvi_communications
+    agg_time_dimension: date_premier_envoi
+    metrics:
+      - name: rdvi_invitations_envoyees
+        label: Invitations envoyées
+        description: >-
+          Nombre d'invitations RDV-Insertion par date de premier envoi, y compris les échecs
+          et les remises inconnues. Une invitation par usager, suivi et jour, tous canaux
+          confondus, hors relances automatiques.
+        type: derived
+        expr: coalesce(envoyees, 0)
+        input_metrics:
+          - name: rdvi_invitations_envoyees_base
+            alias: envoyees
+      - name: rdvi_invitations_remises
+        label: Invitations remises
+        description: >-
+          Nombre d'invitations RDV-Insertion dont au moins un envoi est confirmé reçu,
+          tous canaux confondus. Une confirmation tardive met à jour le total de la
+          période du premier envoi.
+        type: derived
+        expr: coalesce(remises, 0)
+        input_metrics:
+          - name: rdvi_invitations_remises_base
+            alias: remises
+      - name: rdvi_invitations_envoyees_base
+        description: Nombre de communications de type invitation, hors convocations.
+        hidden: true
+        type: simple
+        agg: count
+        expr: id_communication
+        filter: &invitations_rdvi >-
+          {{ Dimension('communication__type') }} = 'invitation'
+      # Un filtre sur is_delivered supprimerait les groupes sans remise confirmée.
+      - name: rdvi_invitations_remises_base
+        description: Nombre d'invitations avec au moins une remise confirmée.
+        hidden: true
+        type: simple
+        agg: sum
+        expr: case when is_delivered is true then 1 else 0 end
+        filter: *invitations_rdvi
+
     config:
       tags:
         - rdv-insertion
@@ -186,11 +230,16 @@ models:
           Identifiant de la communication (invitation ou convocation). Pour une invitation, il est calculé
           à partir de l'usager, du suivi et du jour. Pour une convocation, il est calculé à partir
           de la participation et du jour. La colonne type permet de distinguer les deux.
+        entity:
+          name: communication
+          type: primary
         tests:
           - unique
           - not_null
       - name: type
         description: invitation si l'usager est invité à prendre RDV ; convocation si le RDV est déjà fixé.
+        dimension:
+          type: categorical
         tests:
           - not_null
           - accepted_values:
@@ -220,12 +269,20 @@ models:
         description: Identifiant de la catégorie de motif renseignée sur le suivi.
       - name: nom_categorie_motif
         description: Nom de la catégorie de motif du suivi, issu de `stg_rdvi__motif_categories`.
+        dimension:
+          type: categorical
       - name: date_premier_envoi
         description: Date et heure du premier envoi de l'invitation ou de la convocation, sans changement de fuseau horaire.
+        granularity: day
+        dimension:
+          type: time
       - name: date_premier_envoi_id
         description: >
           Clé du jour du premier envoi, à joindre à `dim_date.date_id` pour retrouver la date.
           Vaut -1 si la date manque. Les tests signalent une date absente de dim_date.
+        entity:
+          name: calendrier
+          type: foreign
         tests:
           - relationships:
               arguments:
@@ -247,6 +304,8 @@ models:
           - `null` : aucun envoi n'est confirmé reçu et au moins un résultat est inconnu.
 
           Pour une convocation, un courrier généré ne confirme jamais sa réception.
+        dimension:
+          type: categorical
       - name: statut_remise_email
         description: |
           Statut agrégé des envois email :
@@ -255,6 +314,8 @@ models:
           - `delivered` : au moins un envoi est délivré.
           - `failed` : tous les envois ont un échec connu.
           - `unknown` : aucun succès et au moins un statut inconnu.
+        dimension:
+          type: categorical
         tests:
           - not_null
           - accepted_values:
@@ -270,6 +331,8 @@ models:
           - `unknown` : aucun succès et au moins un statut inconnu.
 
           Les SMS Primotexto sans statut sont `unknown`.
+        dimension:
+          type: categorical
         tests:
           - not_null
           - accepted_values:
@@ -290,6 +353,8 @@ models:
           - `delivered` : au moins un courrier est confirmé reçu.
           - `failed` : tous les courriers ont échoué.
           - `unknown` : aucun courrier n'est confirmé reçu et au moins un statut est inconnu.
+        dimension:
+          type: categorical
         tests:
           - not_null
           - accepted_values:

@@ -63,4 +63,7 @@ final as (
     full outer join organisations as o on c.uid_organisation = o.uid
 )
 
-select * from final
+select
+    *,
+    cast('{{ run_started_at.isoformat() }}' as timestamp with time zone) as dbt_run_started_at
+from final

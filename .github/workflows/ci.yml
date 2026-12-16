@@ -73,3 +73,5 @@ jobs:
       run: make test-streamlit
     - name: 📓 Generate dbt documentation
       run: dbt docs generate
+    - name: Valider la configuration MetricFlow
+      run: mf validate-configs --skip-dw

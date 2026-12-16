@@ -25,9 +25,15 @@ models:
       Sur la ligne -1, le libellé est « Date inconnue », est_date_inconnue vaut true et les autres infos sont NULL.
 
       Si on a besoin d'autres années, il faudra adapter le modèle et les tests.
+    semantic_model:
+      enabled: true
+      name: calendrier
     columns:
       - name: date_id
         description: "Identifiant au format YYYYMMDD, par exemple 20210101 pour le 1er janvier 2021. Vaut -1 si la date est inconnue."
+        entity:
+          name: calendrier
+          type: primary
         tests:
           - unique
           - not_null
@@ -54,12 +60,16 @@ models:
         description: "Jour de la semaine : 1 pour lundi, 2 pour mardi, jusqu'à 7 pour dimanche."
       - name: nom_jour
         description: "Nom du jour en français et en minuscules, par exemple lundi."
+        dimension:
+          type: categorical
       - name: semaine_iso
         description: "Numéro de la semaine ISO, de 1 à 53. On l'utilise avec annee_iso pour ne pas mélanger les années."
       - name: annee_iso
         description: "Année à laquelle appartient la semaine ISO. Par exemple, pour le 1er janvier 2021, elle vaut 2020."
       - name: annee_semaine_iso
         description: "Année et semaine ISO réunies, par exemple 2020-W53 pour la semaine 53 de 2020."
+        dimension:
+          type: categorical
       - name: date_debut_semaine
         description: "Le lundi de cette semaine. Il peut tomber avant le début de la table."
       - name: date_fin_semaine
@@ -68,8 +78,12 @@ models:
         description: "Numéro du mois : 1 pour janvier, jusqu'à 12 pour décembre."
       - name: nom_mois
         description: "Nom du mois en français et en minuscules, par exemple février ou août."
+        dimension:
+          type: categorical
       - name: annee_mois
         description: "Année et mois réunis, par exemple 2026-11 pour novembre 2026."
+        dimension:
+          type: categorical
       - name: date_debut_mois
         description: "Premier jour du mois."
       - name: date_fin_mois
@@ -90,8 +104,12 @@ models:
         description: "Le 31 décembre de cette année."
       - name: est_weekend
         description: "Vaut true le samedi et le dimanche. Les jours fériés ne sont pas pris en compte."
+        dimension:
+          type: categorical
       - name: est_fin_de_mois
         description: "Vaut true si c'est le dernier jour du mois."
+        dimension:
+          type: categorical
       - name: est_annee_bissextile
         description: "Vaut true si l'année compte 366 jours, comme 2000 ou 2024. Cela vaut pour tous les jours de cette année."
 

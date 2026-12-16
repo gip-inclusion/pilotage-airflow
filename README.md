@@ -79,6 +79,38 @@ Pour vérifier que DBT est bien configuré :
 
     dbt debug
 
+### Couche sémantique avec dbt et MetricFlow
+
+La couche sémantique définit les métriques et les dimensions d'analyse dans les fichiers YAML
+des modèles dbt. MetricFlow utilise ces définitions pour générer les requêtes SQL.
+Il est installé avec les dépendances habituelles du projet (`make venv` en local, image Docker en production).
+
+Les modèles sont construits par les DAGs existants de leur domaine. Le calendrier partagé
+`time_spine_daily` est construit par `dbt_daily`. Les commandes dbt génèrent aussi
+`target/semantic_manifest.json`, lu directement par MetricFlow.
+
+Depuis la racine du dépôt, pour valider les définitions sans interroger la base et lister les métriques :
+
+```sh
+source .venv/bin/activate
+mf validate-configs --skip-dw
+mf list metrics
+```
+
+Pour consulter une métrique, les modèles doivent avoir été construits et la connexion PostgreSQL
+doit être configurée. Remplacez `NOM_METRIQUE` par un nom renvoyé par `mf list metrics` :
+
+```sh
+mf list dimensions --metrics NOM_METRIQUE
+mf query --metrics NOM_METRIQUE
+```
+
+Pour ventiler le résultat, ajoutez `--group-by NOM_DIMENSION`, avec un nom renvoyé par
+`mf list dimensions`. Pour voir le SQL sans exécuter la requête, ajoutez `--explain`.
+En développement, `dbt parse` permet de mettre à jour le manifeste après une modification
+des définitions, sans reconstruire les tables. Une modification du SQL d'un modèle nécessite
+de reconstruire ce modèle. Le déploiement n'ajoute aucun build spécifique à MetricFlow.
+
 
 ### Génération de toutes les tables de la DB
 
