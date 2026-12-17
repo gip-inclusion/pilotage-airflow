@@ -6,7 +6,7 @@ apache-airflow[amazon,fab,postgres,sentry,slack,ssh]==3.3.1  # https://github.co
 # ------------------------------------------------------------------------------
 dbt-core  # https://github.com/dbt-labs/dbt-core
 dbt-postgres  # https://github.com/dbt-labs/dbt-postgres
-dbt-metricflow  # CLI for querying semantic metrics
+dbt-metricflow  # https://github.com/dbt-labs/metricflow/tree/main/dbt-metricflow
 
 # Data management (scripts, DAG, ...)
 # ------------------------------------------------------------------------------
