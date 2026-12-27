@@ -346,7 +346,22 @@ FLUX_IAE_MODELS = {
         "emi_dsm_acre": "boolean",
         "emi_dsm_nb_rdv_mens_ti": "double precision",
         "emi_dsm_nb_mois": "double precision",
-    }
+    },
+    "fluxIAE_Missions": {
+        "mission_date_creation": "text",
+        "mission_date_modification": "text",
+        "mission_id_ctr": "bigint",
+        "mission_id_mis": "bigint",
+        "mission_date_debut": "text",
+        "mission_date_fin": "text",
+        "mission_descriptif": "text",
+        "mission_code_rome": "text",
+    },
+    "fluxIAE_MissionsEtatMensuelIndiv": {
+        "mei_dsm_id": "bigint",
+        "mei_mis_id": "bigint",
+        "mei_nombre_heures": "bigint",
+    },
 }
 
 

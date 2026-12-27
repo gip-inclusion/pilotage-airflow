@@ -71,8 +71,6 @@ with DAG(
             "fluxIAE_Financement",
             "fluxIAE_Formations",
             "fluxIAE_MarchesPublics",
-            "fluxIAE_Missions",
-            "fluxIAE_MissionsEtatMensuelIndiv",
             "fluxIAE_PMSMP",
             "fluxIAE_Salarie",
             "fluxIAE_Structure",
@@ -82,9 +80,9 @@ with DAG(
                 df=get_fluxiae_df(import_directory=import_directory, vue_name=view, skip_first_row=True),
                 table_name=view,
             )
-        # This file is the biggest and pandas take too much memory when handling it, which make
+        # These files are the biggest and pandas take too much memory when handling them, which make
         # Airflow kill the DAG in production, so we use our improved processing function.
-        for view in {"fluxIAE_EtatMensuelIndiv"}:
+        for view in ["fluxIAE_EtatMensuelIndiv", "fluxIAE_Missions", "fluxIAE_MissionsEtatMensuelIndiv"]:
             save_fluxiae_view(import_directory, view)
 
         # Process complete. Mark this run as the most recent successful import.
